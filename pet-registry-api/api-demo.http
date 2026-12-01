@@ -220,3 +220,21 @@ POST {{host}}/api/auth/login
 Content-Type: application/json
 
 { "username": "admin", "password": "admin123" }
+
+
+### ============ Services ============
+
+### All bookable services
+GET {{host}}/api/services
+
+### Filtered (@RequestParam)
+GET {{host}}/api/services?type=GROOMING&maxPrice=40
+
+### Filtered by pet and city
+GET {{host}}/api/services?species=DOG&size=LARGE&city=Vilnius
+
+### One service (@PathVariable)
+GET {{host}}/api/services/2
+
+### Who can do it
+GET {{host}}/api/services/2/caretakers
