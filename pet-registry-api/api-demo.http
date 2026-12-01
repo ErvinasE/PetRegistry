@@ -11,3 +11,78 @@ GET {{host}}/view/services
 
 ### R1.3 Health check (JSON)
 GET {{host}}/api/health
+
+
+### ============ Owners (klientai) ============
+
+### List all owners
+GET {{host}}/api/owners
+
+### Search by text (@RequestParam)
+GET {{host}}/api/owners?search=jon
+
+### Only not blocked (@RequestParam)
+GET {{host}}/api/owners?blocked=false
+
+### Create an owner (@RequestBody) -> 201 + Location
+POST {{host}}/api/owners
+Content-Type: application/json
+
+{
+  "username": "demo_owner",
+  "password": "Slaptazodis1",
+  "email": "demo.owner@example.com",
+  "firstName": "Petras",
+  "lastName": "Demo",
+  "phone": "+37061234567",
+  "address": "Vilnius, Vilniaus g. 1"
+}
+
+> {% client.global.set("ownerId", response.body.id); %}
+
+### Get the new owner (@PathVariable)
+GET {{host}}/api/owners/{{ownerId}}
+
+### Change the phone. The blank password keeps the old one.
+PUT {{host}}/api/owners/{{ownerId}}
+Content-Type: application/json
+
+{
+  "username": "demo_owner",
+  "password": "",
+  "email": "demo.owner@example.com",
+  "firstName": "Petras",
+  "lastName": "Demo",
+  "phone": "+37069999999",
+  "address": "Vilnius, Vilniaus g. 1"
+}
+
+### Error: empty body -> 400 with "fields"
+POST {{host}}/api/owners
+Content-Type: application/json
+
+{}
+
+### Error: e-mail already used -> 400 fields.email
+POST {{host}}/api/owners
+Content-Type: application/json
+
+{
+  "username": "other_name",
+  "password": "Slaptazodis1",
+  "email": "anna@gmail.com",
+  "firstName": "Ona",
+  "lastName": "Onaite"
+}
+
+### Error: no such owner -> 404
+GET {{host}}/api/owners/9999
+
+### Error: id is not a number -> 400
+GET {{host}}/api/owners/abc
+
+### Error: owner with reservations -> 409
+DELETE {{host}}/api/owners/7
+
+### Delete the demo owner (no reservations) -> 204
+DELETE {{host}}/api/owners/{{ownerId}}
