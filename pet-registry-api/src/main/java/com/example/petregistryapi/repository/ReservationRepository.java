@@ -7,4 +7,6 @@ public interface ReservationRepository extends JpaRepository<Reservation, Intege
 
     // Used by the delete rules
     long countByOwnerId(Integer ownerId);
+
+    long countByPetId(Integer petId);
 }
