@@ -4,7 +4,11 @@ import jakarta.persistence.Entity;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
+import jakarta.persistence.OneToMany;
 import jakarta.persistence.Table;
+
+import java.util.ArrayList;
+import java.util.List;
 
 @Entity
 @Table(name = "companies")
@@ -19,6 +23,10 @@ public class Company {
     private String city;
     private String address;
     private boolean active;
+
+    // The other side of Caretaker.company. No new column: used only for reading.
+    @OneToMany(mappedBy = "company")
+    private List<Caretaker> caretakers = new ArrayList<>();
 
     public Integer getId() {
         return id;
@@ -42,5 +50,9 @@ public class Company {
 
     public boolean isActive() {
         return active;
+    }
+
+    public List<Caretaker> getCaretakers() {
+        return caretakers;
     }
 }
