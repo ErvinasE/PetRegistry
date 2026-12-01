@@ -86,3 +86,51 @@ DELETE {{host}}/api/owners/7
 
 ### Delete the demo owner (no reservations) -> 204
 DELETE {{host}}/api/owners/{{ownerId}}
+
+
+### ============ Pets (nested under an owner) ============
+
+### An owner's pets (@PathVariable)
+GET {{host}}/api/owners/7/pets
+
+### Filtered by species (@PathVariable + @RequestParam)
+GET {{host}}/api/owners/7/pets?species=CAT
+
+### Add a pet -> 201
+POST {{host}}/api/owners/7/pets
+Content-Type: application/json
+
+{
+  "name": "Tuzikas",
+  "species": "DOG",
+  "size": "SMALL",
+  "birthDate": "2024-05-01",
+  "weightKg": 7.5,
+  "notes": "Demo pet"
+}
+
+> {% client.global.set("petId", response.body.id); %}
+
+### Get the new pet
+GET {{host}}/api/pets/{{petId}}
+
+### Edit it
+PUT {{host}}/api/pets/{{petId}}
+Content-Type: application/json
+
+{
+  "name": "Tuzikas",
+  "species": "DOG",
+  "size": "MEDIUM",
+  "birthDate": "2024-05-01",
+  "weightKg": 12
+}
+
+### Delete it -> 204
+DELETE {{host}}/api/pets/{{petId}}
+
+### Error: unknown species -> 400
+GET {{host}}/api/owners/7/pets?species=DOGG
+
+### Error: pet with reservations -> 409
+DELETE {{host}}/api/pets/1
