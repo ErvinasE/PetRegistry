@@ -199,3 +199,24 @@ DELETE {{host}}/api/caretakers/4
 
 ### Delete the demo caretaker -> 204
 DELETE {{host}}/api/caretakers/{{caretakerId}}
+
+
+### ============ Login ============
+
+### Pet owner logs in -> 200
+POST {{host}}/api/auth/login
+Content-Type: application/json
+
+{ "username": "anna", "password": "Slaptazodis1" }
+
+### Error: wrong password -> 401
+POST {{host}}/api/auth/login
+Content-Type: application/json
+
+{ "username": "anna", "password": "wrong-password" }
+
+### Error: administrators use the desktop app -> 403
+POST {{host}}/api/auth/login
+Content-Type: application/json
+
+{ "username": "admin", "password": "admin123" }
