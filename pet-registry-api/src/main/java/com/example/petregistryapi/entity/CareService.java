@@ -1,0 +1,65 @@
+package com.example.petregistryapi.entity;
+
+import jakarta.persistence.*;
+
+import java.math.BigDecimal;
+import java.util.HashSet;
+import java.util.Set;
+
+// Called CareService because "Service" would clash with Spring's @Service annotation.
+@Entity
+@Table(name = "services")
+public class CareService {
+
+    @Id
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
+    private Integer id;
+
+    @ManyToOne(fetch = FetchType.LAZY)
+    private Company company;
+
+    private String title;
+    private String description;
+
+    @Enumerated(EnumType.STRING)          // store the name ("GROOMING"), not the number
+    private ServiceType type;
+
+    private BigDecimal price;
+    private int durationMinutes;
+
+    @Enumerated(EnumType.STRING)
+    private ServiceLocation location;
+
+    @Enumerated(EnumType.STRING)
+    private ServiceStatus status;
+
+    // A set of simple values in its own table: one row per (service, species).
+    @ElementCollection
+    @CollectionTable(name = "service_species", joinColumns = @JoinColumn(name = "service_id"))
+    @Column(name = "species")
+    @Enumerated(EnumType.STRING)
+    private Set<Species> allowedSpecies = new HashSet<>();
+
+    @ElementCollection
+    @CollectionTable(name = "service_sizes", joinColumns = @JoinColumn(name = "service_id"))
+    @Column(name = "size")
+    @Enumerated(EnumType.STRING)
+    private Set<PetSize> allowedSizes = new HashSet<>();
+
+    // Can this service be booked for this pet?
+    public boolean accepts(Pet pet) {
+        return allowedSpecies.contains(pet.getSpecies()) && allowedSizes.contains(pet.getSize());
+    }
+
+    public Integer getId() { return id; }
+    public Company getCompany() { return company; }
+    public String getTitle() { return title; }
+    public String getDescription() { return description; }
+    public ServiceType getType() { return type; }
+    public BigDecimal getPrice() { return price; }
+    public int getDurationMinutes() { return durationMinutes; }
+    public ServiceLocation getLocation() { return location; }
+    public ServiceStatus getStatus() { return status; }
+    public Set<Species> getAllowedSpecies() { return allowedSpecies; }
+    public Set<PetSize> getAllowedSizes() { return allowedSizes; }
+}
