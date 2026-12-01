@@ -16,7 +16,7 @@ public class CatalogService {
     }
     public List<Map<String, Object>> getCatalog() {
         return jdbc.queryForList("""
-                SELECT s.title, s.price, c.name AS company
+                SELECT s.title, s.type, s.price, c.name AS company
                 FROM services s
                 JOIN companies c ON c.id = s.company_id
                 """);

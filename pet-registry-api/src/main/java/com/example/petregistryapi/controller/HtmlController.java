@@ -42,6 +42,7 @@ public class HtmlController {
         for (Map<String, Object> row : catalogService.getCatalog()) {
             rows.append("<tr>")
                     .append(cell(row.get("title")))
+                    .append(cell(row.get("type")))
                     .append(cell(row.get("price")))
                     .append(cell(row.get("company")))
                     .append("</tr>\n");
@@ -54,7 +55,7 @@ public class HtmlController {
                 <body>
                   <h1>Paslaugos</h1>
                   <table>
-                    <tr><th>Pavadinimas</th><th>Kaina</th><th>Įmonė</th></tr>
+                    <tr><th>Pavadinimas</th><th>Tipas</th><th>Kaina</th><th>Įmonė</th></tr>
                     %s
                   </table>
                 </body>
