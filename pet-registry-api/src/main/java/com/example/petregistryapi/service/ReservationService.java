@@ -10,6 +10,8 @@ import com.example.petregistryapi.repository.*;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.time.LocalDate;
+import java.time.LocalDateTime;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -91,6 +93,33 @@ public class ReservationService {
             throw notFound(id);
         }
         changeStatus(reservation, ReservationStatus.CANCELLED);
+        return ReservationResponse.from(reservation);
+    }
+
+    public List<ReservationResponse> findForCaretaker(int caretakerId, ReservationStatus status,
+                                                      LocalDate from, LocalDate to) {
+        if (!caretakerRepository.existsById(caretakerId)) {
+            throw new NotFoundException("Prižiūrėtojas nerastas: " + caretakerId);
+        }
+        // Dates -> date-times, so the whole "to" day is included
+        LocalDateTime fromTime = from == null ? null : from.atStartOfDay();
+        LocalDateTime toTime = to == null ? null : to.plusDays(1).atStartOfDay();
+        return reservationRepository.findForCaretaker(caretakerId, status, fromTime, toTime).stream()
+                .map(ReservationResponse::from)
+                .toList();
+    }
+
+    @Transactional
+    public ReservationResponse changeStatusByCaretaker(int caretakerId, int id, ReservationStatus target) {
+        Reservation reservation = find(id);
+        if (reservation.getCaretaker() == null || reservation.getCaretaker().getId() != caretakerId) {
+            throw notFound(id);
+        }
+        // The general table allows CANCELLED, but only the owner may cancel.
+        if (target == ReservationStatus.CANCELLED) {
+            throw refused(reservation.getStatus(), target);
+        }
+        changeStatus(reservation, target);
         return ReservationResponse.from(reservation);
     }
 

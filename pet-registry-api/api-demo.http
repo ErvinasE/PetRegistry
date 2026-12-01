@@ -292,3 +292,27 @@ Content-Type: application/json
   "caretakerId": 5,
   "start": "2020-01-01T10:00:00"
 }
+
+
+### ============ Reservations: caretaker (vairuotojas) ============
+
+### Tomas's reservations
+GET {{host}}/api/caretakers/4/reservations
+
+### Filtered by status and dates (@RequestParam)
+GET {{host}}/api/caretakers/4/reservations?status=PENDING&from=2027-03-01&to=2027-03-31
+
+### Error: PENDING -> COMPLETED is not allowed -> 409
+PATCH {{host}}/api/caretakers/4/reservations/{{reservationId}}/status?to=COMPLETED
+
+### PENDING -> CONFIRMED
+PATCH {{host}}/api/caretakers/4/reservations/{{reservationId}}/status?to=CONFIRMED
+
+### CONFIRMED -> IN_PROGRESS
+PATCH {{host}}/api/caretakers/4/reservations/{{reservationId}}/status?to=IN_PROGRESS
+
+### IN_PROGRESS -> COMPLETED
+PATCH {{host}}/api/caretakers/4/reservations/{{reservationId}}/status?to=COMPLETED
+
+### The owner sees the result
+GET {{host}}/api/owners/7/reservations?status=COMPLETED
