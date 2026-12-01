@@ -1,13 +1,12 @@
 package com.example.petregistryapi.controller;
 
+import com.example.petregistryapi.dto.ServiceResponse;
 import com.example.petregistryapi.service.CatalogService;
 import com.example.petregistryapi.service.HealthService;
 import org.springframework.http.MediaType;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.util.HtmlUtils;
-
-import java.util.Map;
 
 @RestController
 public class HtmlController {
@@ -39,12 +38,12 @@ public class HtmlController {
     @GetMapping(value = "/view/services", produces = MediaType.TEXT_HTML_VALUE)
     public String viewServices() {
         StringBuilder rows = new StringBuilder();
-        for (Map<String, Object> row : catalogService.getCatalog()) {
+        for (ServiceResponse service : catalogService.getCatalog()) {
             rows.append("<tr>")
-                    .append(cell(row.get("title")))
-                    .append(cell(row.get("type")))
-                    .append(cell(row.get("price")))
-                    .append(cell(row.get("company")))
+                    .append(cell(service.title()))
+                    .append(cell(service.type()))
+                    .append(cell(service.price()))
+                    .append(cell(service.companyName()))
                     .append("</tr>\n");
         }
 
