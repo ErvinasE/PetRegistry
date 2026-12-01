@@ -134,3 +134,68 @@ GET {{host}}/api/owners/7/pets?species=DOGG
 
 ### Error: pet with reservations -> 409
 DELETE {{host}}/api/pets/1
+
+
+### ============ Caretakers (vairuotojai) ============
+
+### List all
+GET {{host}}/api/caretakers
+
+### Search + company filter (@RequestParam)
+GET {{host}}/api/caretakers?search=tom&companyId=1
+
+### Create a caretaker in company 1 -> 201
+POST {{host}}/api/caretakers
+Content-Type: application/json
+
+{
+  "username": "demo_caretaker",
+  "password": "Slaptazodis1",
+  "email": "demo.caretaker@example.com",
+  "firstName": "Ieva",
+  "lastName": "Demo",
+  "phone": "+37061234567",
+  "bio": "Demo caretaker",
+  "experienceYears": 3,
+  "companyId": 1
+}
+
+> {% client.global.set("caretakerId", response.body.id); %}
+
+### Get it (@PathVariable)
+GET {{host}}/api/caretakers/{{caretakerId}}
+
+### Edit it. PUT replaces everything: leaving out companyId would make the caretaker independent.
+PUT {{host}}/api/caretakers/{{caretakerId}}
+Content-Type: application/json
+
+{
+  "username": "demo_caretaker",
+  "password": "",
+  "email": "demo.caretaker@example.com",
+  "firstName": "Ieva",
+  "lastName": "Demo",
+  "phone": "+37069999999",
+  "bio": "Demo caretaker",
+  "experienceYears": 4,
+  "companyId": 1
+}
+
+### Error: unknown company -> 400 fields.companyId
+POST {{host}}/api/caretakers
+Content-Type: application/json
+
+{
+  "username": "other_caretaker",
+  "password": "Slaptazodis1",
+  "email": "other.caretaker@example.com",
+  "firstName": "Ona",
+  "lastName": "Onaite",
+  "companyId": 99
+}
+
+### Error: caretaker with reservations -> 409
+DELETE {{host}}/api/caretakers/4
+
+### Delete the demo caretaker -> 204
+DELETE {{host}}/api/caretakers/{{caretakerId}}
