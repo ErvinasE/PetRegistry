@@ -3,6 +3,9 @@
 
 @host = http://localhost:8080
 
+
+### ============ 1. The service answers: HTML and JSON ============
+
 ### R1.1 Start page (HTML)
 GET {{host}}/
 
@@ -13,7 +16,22 @@ GET {{host}}/view/services
 GET {{host}}/api/health
 
 
-### ============ Owners (klientai) ============
+### ============ 2. Parameters sent to the server ============
+
+### @PathVariable: the 7 is part of the path
+GET {{host}}/api/owners/7
+
+### @RequestParam: search=jon comes after the "?"
+GET {{host}}/api/owners?search=jon
+
+### @RequestBody: the JSON under the headers
+POST {{host}}/api/auth/login
+Content-Type: application/json
+
+{ "username": "anna", "password": "Slaptazodis1" }
+
+
+### ============ 3. Owners (klientai) ============
 
 ### List all owners
 GET {{host}}/api/owners
@@ -84,59 +102,22 @@ GET {{host}}/api/owners/abc
 ### Error: owner with reservations -> 409
 DELETE {{host}}/api/owners/7
 
+### Give the demo owner a pet -> 201
+POST {{host}}/api/owners/{{ownerId}}/pets
+Content-Type: application/json
+
+{ "name": "Laikinas", "species": "CAT", "size": "SMALL", "weightKg": 3 }
+
+> {% client.global.set("ownedPetId", response.body.id); %}
+
 ### Delete the demo owner (no reservations) -> 204
 DELETE {{host}}/api/owners/{{ownerId}}
 
-
-### ============ Pets (nested under an owner) ============
-
-### An owner's pets (@PathVariable)
-GET {{host}}/api/owners/7/pets
-
-### Filtered by species (@PathVariable + @RequestParam)
-GET {{host}}/api/owners/7/pets?species=CAT
-
-### Add a pet -> 201
-POST {{host}}/api/owners/7/pets
-Content-Type: application/json
-
-{
-  "name": "Tuzikas",
-  "species": "DOG",
-  "size": "SMALL",
-  "birthDate": "2024-05-01",
-  "weightKg": 7.5,
-  "notes": "Demo pet"
-}
-
-> {% client.global.set("petId", response.body.id); %}
-
-### Get the new pet
-GET {{host}}/api/pets/{{petId}}
-
-### Edit it
-PUT {{host}}/api/pets/{{petId}}
-Content-Type: application/json
-
-{
-  "name": "Tuzikas",
-  "species": "DOG",
-  "size": "MEDIUM",
-  "birthDate": "2024-05-01",
-  "weightKg": 12
-}
-
-### Delete it -> 204
-DELETE {{host}}/api/pets/{{petId}}
-
-### Error: unknown species -> 400
-GET {{host}}/api/owners/7/pets?species=DOGG
-
-### Error: pet with reservations -> 409
-DELETE {{host}}/api/pets/1
+### The owner's pet is gone too -> 404
+GET {{host}}/api/pets/{{ownedPetId}}
 
 
-### ============ Caretakers (vairuotojai) ============
+### ============ 4. Caretakers (vairuotojai) ============
 
 ### List all
 GET {{host}}/api/caretakers
@@ -201,7 +182,55 @@ DELETE {{host}}/api/caretakers/4
 DELETE {{host}}/api/caretakers/{{caretakerId}}
 
 
-### ============ Login ============
+### ============ 5. Pets (nested under an owner) ============
+
+### An owner's pets (@PathVariable)
+GET {{host}}/api/owners/7/pets
+
+### Filtered by species (@PathVariable + @RequestParam)
+GET {{host}}/api/owners/7/pets?species=CAT
+
+### Add a pet -> 201
+POST {{host}}/api/owners/7/pets
+Content-Type: application/json
+
+{
+  "name": "Tuzikas",
+  "species": "DOG",
+  "size": "SMALL",
+  "birthDate": "2024-05-01",
+  "weightKg": 7.5,
+  "notes": "Demo pet"
+}
+
+> {% client.global.set("petId", response.body.id); %}
+
+### Get the new pet
+GET {{host}}/api/pets/{{petId}}
+
+### Edit it
+PUT {{host}}/api/pets/{{petId}}
+Content-Type: application/json
+
+{
+  "name": "Tuzikas",
+  "species": "DOG",
+  "size": "MEDIUM",
+  "birthDate": "2024-05-01",
+  "weightKg": 12
+}
+
+### Delete it -> 204
+DELETE {{host}}/api/pets/{{petId}}
+
+### Error: unknown species -> 400
+GET {{host}}/api/owners/7/pets?species=DOGG
+
+### Error: pet with reservations -> 409
+DELETE {{host}}/api/pets/1
+
+
+### ============ 6. Login ============
 
 ### Pet owner logs in -> 200
 POST {{host}}/api/auth/login
@@ -222,7 +251,7 @@ Content-Type: application/json
 { "username": "admin", "password": "admin123" }
 
 
-### ============ Services ============
+### ============ 7. Services ============
 
 ### All bookable services
 GET {{host}}/api/services
@@ -240,7 +269,7 @@ GET {{host}}/api/services/2
 GET {{host}}/api/services/2/caretakers
 
 
-### ============ Reservations: owner (klientas) ============
+### ============ 8. Reservations: owner (klientas) ============
 
 ### Anna's reservations
 GET {{host}}/api/owners/7/reservations
@@ -264,7 +293,7 @@ Content-Type: application/json
 ### Get it
 GET {{host}}/api/reservations/{{reservationId}}
 
-### Book a second one, to cancel it
+### Book a second one, to cancel it -> 201
 POST {{host}}/api/owners/7/reservations
 Content-Type: application/json
 
@@ -294,7 +323,7 @@ Content-Type: application/json
 }
 
 
-### ============ Reservations: caretaker (vairuotojas) ============
+### ============ 9. Reservations: caretaker (vairuotojas) ============
 
 ### Tomas's reservations
 GET {{host}}/api/caretakers/4/reservations
