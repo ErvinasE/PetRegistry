@@ -238,3 +238,57 @@ GET {{host}}/api/services/2
 
 ### Who can do it
 GET {{host}}/api/services/2/caretakers
+
+
+### ============ Reservations: owner (klientas) ============
+
+### Anna's reservations
+GET {{host}}/api/owners/7/reservations
+
+### Only the pending ones (@RequestParam)
+GET {{host}}/api/owners/7/reservations?status=PENDING
+
+### Book dog walking for Reksas -> 201. "start" must be in the future.
+POST {{host}}/api/owners/7/reservations
+Content-Type: application/json
+
+{
+  "petId": 1,
+  "serviceId": 1,
+  "caretakerId": 4,
+  "start": "2027-03-15T10:00:00"
+}
+
+> {% client.global.set("reservationId", response.body.id); %}
+
+### Get it
+GET {{host}}/api/reservations/{{reservationId}}
+
+### Book a second one, to cancel it
+POST {{host}}/api/owners/7/reservations
+Content-Type: application/json
+
+{
+  "petId": 1,
+  "serviceId": 2,
+  "start": "2027-03-16T10:00:00"
+}
+
+> {% client.global.set("cancelId", response.body.id); %}
+
+### Cancel it -> 200
+PATCH {{host}}/api/owners/7/reservations/{{cancelId}}/cancel
+
+### Error: another owner's reservation -> 404
+PATCH {{host}}/api/owners/8/reservations/{{reservationId}}/cancel
+
+### Error: wrong pet, wrong caretaker, past start -> 400
+POST {{host}}/api/owners/7/reservations
+Content-Type: application/json
+
+{
+  "petId": 3,
+  "serviceId": 1,
+  "caretakerId": 5,
+  "start": "2020-01-01T10:00:00"
+}
