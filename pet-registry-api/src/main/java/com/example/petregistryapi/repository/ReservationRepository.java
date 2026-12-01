@@ -9,4 +9,6 @@ public interface ReservationRepository extends JpaRepository<Reservation, Intege
     long countByOwnerId(Integer ownerId);
 
     long countByPetId(Integer petId);
+
+    long countByCaretakerId(Integer caretakerId);
 }
