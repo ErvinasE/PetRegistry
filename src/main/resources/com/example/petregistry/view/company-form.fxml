@@ -81,7 +81,7 @@
                             </padding>
                             <Label text="Dirba įmonėje (pakeitimai išsaugomi iš karto)"/>
                             <ListView fx:id="caretakersList" prefHeight="140.0"/>
-                            <Button onAction="#onReleaseCaretaker" text="Atsieti"/>
+                            <Button onAction="#onReleaseCaretaker" text="Pašalinti"/>
                             <Label text="Nepriklausomi prižiūrėtojai"/>
                             <HBox spacing="6.0">
                                 <ComboBox fx:id="freeCaretakerBox" maxWidth="Infinity" promptText="Pasirinkite prižiūrėtoją"

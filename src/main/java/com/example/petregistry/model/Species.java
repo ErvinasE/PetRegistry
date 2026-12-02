@@ -5,6 +5,7 @@ public enum Species {
     CAT("Katė"),
     BIRD("Paukštis"),
     RODENT("Graužikas"),
+    FISH("Žuvis"),
     OTHER("Kita");
 
     private final String label;
