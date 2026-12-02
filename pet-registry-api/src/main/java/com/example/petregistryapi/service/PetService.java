@@ -10,6 +10,7 @@ import com.example.petregistryapi.exception.NotFoundException;
 import com.example.petregistryapi.repository.PetOwnerRepository;
 import com.example.petregistryapi.repository.PetRepository;
 import com.example.petregistryapi.repository.ReservationRepository;
+import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -33,6 +34,13 @@ public class PetService {
     public List<PetResponse> findByOwner(int ownerId, Species species) {
         findOwner(ownerId);     // unknown owner -> 404, not an empty list
         return petRepository.search(ownerId, species).stream()
+                .map(PetResponse::from)
+                .toList();
+    }
+
+    // Every pet of every owner. The controller allows only admins.
+    public List<PetResponse> findAll() {
+        return petRepository.findAll(Sort.by("id")).stream()
                 .map(PetResponse::from)
                 .toList();
     }

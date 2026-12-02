@@ -11,7 +11,7 @@ import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.web.server.ResponseStatusException;
 
-// Only checks the password. There are no tokens: this is NOT real security.
+// Only tells the client who it is. Endpoints are protected by security/SecurityConfig.
 @Service
 public class AuthService {
 

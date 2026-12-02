@@ -1,0 +1,156 @@
+{
+  "info": {
+    "name": "Pet Registry",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "auth": { "type": "basic", "basic": [{ "key": "username", "value": "admin" }, { "key": "password", "value": "admin123" }] },
+  "variable": [
+    { "key": "host", "value": "http://localhost:8080" },
+    { "key": "ownerId", "value": "" },
+    { "key": "dogId", "value": "" },
+    { "key": "catId", "value": "" },
+    { "key": "caretakerId", "value": "" }
+  ],
+  "item": [
+    {
+      "name": "1. POST (create)",
+      "item": [
+        {
+          "name": "Create owner",
+          "request": {
+            "method": "POST",
+            "url": "{{host}}/api/owners",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "options": { "raw": { "language": "json" } }, "raw": "{\n  \"username\": \"postman_owner\",\n  \"password\": \"Slaptazodis1\",\n  \"email\": \"postman.owner@example.com\",\n  \"firstName\": \"Petras\",\n  \"lastName\": \"Demo\",\n  \"phone\": \"+37061234567\",\n  \"address\": \"Vilnius, Vilniaus g. 1\"\n}" }
+          },
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test(\"status is 201\", () => pm.response.to.have.status(201));", "pm.collectionVariables.set(\"ownerId\", pm.response.json().id);"] } }]
+        },
+        {
+          "name": "Add dog to owner",
+          "request": {
+            "method": "POST",
+            "url": "{{host}}/api/owners/{{ownerId}}/pets",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "options": { "raw": { "language": "json" } }, "raw": "{\n  \"name\": \"Tuzikas\",\n  \"species\": \"DOG\",\n  \"size\": \"SMALL\",\n  \"birthDate\": \"2024-05-01\",\n  \"weightKg\": 7.5,\n  \"notes\": \"Demo pet\"\n}" }
+          },
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test(\"status is 201\", () => pm.response.to.have.status(201));", "pm.collectionVariables.set(\"dogId\", pm.response.json().id);"] } }]
+        },
+        {
+          "name": "Add cat to owner",
+          "request": {
+            "method": "POST",
+            "url": "{{host}}/api/owners/{{ownerId}}/pets",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "options": { "raw": { "language": "json" } }, "raw": "{\n  \"name\": \"Murka\",\n  \"species\": \"CAT\",\n  \"size\": \"SMALL\",\n  \"weightKg\": 3\n}" }
+          },
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test(\"status is 201\", () => pm.response.to.have.status(201));", "pm.collectionVariables.set(\"catId\", pm.response.json().id);"] } }]
+        },
+        {
+          "name": "Create caretaker",
+          "request": {
+            "method": "POST",
+            "url": "{{host}}/api/caretakers",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "options": { "raw": { "language": "json" } }, "raw": "{\n  \"username\": \"postman_caretaker\",\n  \"password\": \"Slaptazodis1\",\n  \"email\": \"postman.caretaker@example.com\",\n  \"firstName\": \"Ieva\",\n  \"lastName\": \"Demo\",\n  \"phone\": \"+37061234567\",\n  \"bio\": \"Demo caretaker\",\n  \"experienceYears\": 3,\n  \"companyId\": 1\n}" }
+          },
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test(\"status is 201\", () => pm.response.to.have.status(201));", "pm.collectionVariables.set(\"caretakerId\", pm.response.json().id);"] } }]
+        }
+      ]
+    },
+    {
+      "name": "2. GET (read)",
+      "item": [
+        {
+          "name": "Health check",
+          "request": { "method": "GET", "url": "{{host}}/api/health", "header": [] },
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test(\"status is 200\", () => pm.response.to.have.status(200));"] } }]
+        },
+        {
+          "name": "One owner",
+          "request": { "method": "GET", "url": "{{host}}/api/owners/{{ownerId}}", "header": [] },
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test(\"status is 200\", () => pm.response.to.have.status(200));"] } }]
+        },
+        {
+          "name": "Owner's pets",
+          "request": { "method": "GET", "url": "{{host}}/api/owners/{{ownerId}}/pets", "header": [] },
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test(\"status is 200\", () => pm.response.to.have.status(200));"] } }]
+        },
+        {
+          "name": "Grooming services up to 40",
+          "request": { "method": "GET", "url": "{{host}}/api/services?type=GROOMING&maxPrice=40", "header": [] },
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test(\"status is 200\", () => pm.response.to.have.status(200));"] } }]
+        }
+      ]
+    },
+    {
+      "name": "3. PUT (replace)",
+      "item": [
+        {
+          "name": "Update owner",
+          "request": {
+            "method": "PUT",
+            "url": "{{host}}/api/owners/{{ownerId}}",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "options": { "raw": { "language": "json" } }, "raw": "{\n  \"username\": \"postman_owner\",\n  \"password\": \"\",\n  \"email\": \"postman.owner@example.com\",\n  \"firstName\": \"Petras\",\n  \"lastName\": \"Demo\",\n  \"phone\": \"+37069999999\",\n  \"address\": \"Vilnius, Vilniaus g. 1\"\n}" }
+          },
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test(\"status is 200\", () => pm.response.to.have.status(200));"] } }]
+        },
+        {
+          "name": "Update dog",
+          "request": {
+            "method": "PUT",
+            "url": "{{host}}/api/pets/{{dogId}}",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "options": { "raw": { "language": "json" } }, "raw": "{\n  \"name\": \"Tuzikas\",\n  \"species\": \"DOG\",\n  \"size\": \"MEDIUM\",\n  \"birthDate\": \"2024-05-01\",\n  \"weightKg\": 12\n}" }
+          },
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test(\"status is 200\", () => pm.response.to.have.status(200));"] } }]
+        },
+        {
+          "name": "Update cat",
+          "request": {
+            "method": "PUT",
+            "url": "{{host}}/api/pets/{{catId}}",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "options": { "raw": { "language": "json" } }, "raw": "{\n  \"name\": \"Murka\",\n  \"species\": \"CAT\",\n  \"size\": \"SMALL\",\n  \"weightKg\": 4\n}" }
+          },
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test(\"status is 200\", () => pm.response.to.have.status(200));"] } }]
+        },
+        {
+          "name": "Update caretaker",
+          "request": {
+            "method": "PUT",
+            "url": "{{host}}/api/caretakers/{{caretakerId}}",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "options": { "raw": { "language": "json" } }, "raw": "{\n  \"username\": \"postman_caretaker\",\n  \"password\": \"\",\n  \"email\": \"postman.caretaker@example.com\",\n  \"firstName\": \"Ieva\",\n  \"lastName\": \"Demo\",\n  \"phone\": \"+37061234567\",\n  \"bio\": \"Demo caretaker\",\n  \"experienceYears\": 4,\n  \"companyId\": 1\n}" }
+          },
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test(\"status is 200\", () => pm.response.to.have.status(200));"] } }]
+        }
+      ]
+    },
+    {
+      "name": "4. DELETE (remove)",
+      "item": [
+        {
+          "name": "Delete dog",
+          "request": { "method": "DELETE", "url": "{{host}}/api/pets/{{dogId}}", "header": [] },
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test(\"status is 204\", () => pm.response.to.have.status(204));"] } }]
+        },
+        {
+          "name": "Delete cat",
+          "request": { "method": "DELETE", "url": "{{host}}/api/pets/{{catId}}", "header": [] },
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test(\"status is 204\", () => pm.response.to.have.status(204));"] } }]
+        },
+        {
+          "name": "Delete caretaker",
+          "request": { "method": "DELETE", "url": "{{host}}/api/caretakers/{{caretakerId}}", "header": [] },
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test(\"status is 204\", () => pm.response.to.have.status(204));"] } }]
+        },
+        {
+          "name": "Delete owner",
+          "request": { "method": "DELETE", "url": "{{host}}/api/owners/{{ownerId}}", "header": [] },
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test(\"status is 204\", () => pm.response.to.have.status(204));"] } }]
+        }
+      ]
+    }
+  ]
+}
