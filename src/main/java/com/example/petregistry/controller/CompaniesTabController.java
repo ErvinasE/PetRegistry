@@ -7,6 +7,7 @@ import com.example.petregistry.util.ComboBoxes;
 import com.example.petregistry.util.Dialogs;
 import javafx.beans.property.SimpleStringProperty;
 import javafx.fxml.FXML;
+import javafx.scene.control.Button;
 import javafx.scene.control.ComboBox;
 import javafx.scene.control.TableColumn;
 import javafx.scene.control.TableRow;
@@ -24,6 +25,8 @@ public class CompaniesTabController {
     @FXML private TextField cityFilter;
     @FXML private ComboBox<String> activeFilter;
     @FXML private TableView<Company> table;
+    @FXML private Button newButton;
+    @FXML private Button deleteButton;
     @FXML private TableColumn<Company, String> activeColumn;
     @FXML private TableColumn<Company, String> servicesColumn;
     @FXML private TableColumn<Company, String> caretakersColumn;
@@ -49,6 +52,12 @@ public class CompaniesTabController {
         });
 
         refresh();
+    }
+
+    /** Only the administrator creates and deletes companies. A manager edits his own company. */
+    public void applyRole(boolean admin) {
+        newButton.setDisable(!admin);
+        deleteButton.setDisable(!admin);
     }
 
     /** Reloads the table (keeping the filter). MainController also calls it when this tab is opened. */

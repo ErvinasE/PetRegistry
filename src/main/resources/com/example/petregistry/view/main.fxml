@@ -31,6 +31,11 @@
                         <MenuItem fx:id="disconnectItem" text="Atsijungti" disable="true" onAction="#onDisconnect"/>
                     </items>
                 </Menu>
+                <Menu text="Paskyra">
+                    <items>
+                        <MenuItem fx:id="switchUserItem" text="Keisti naudotoją…" onAction="#onSwitchUser"/>
+                    </items>
+                </Menu>
                 <Menu text="Pagalba">
                     <items>
                         <MenuItem fx:id="aboutItem" text="Apie" onAction="#onAbout"/>

@@ -32,14 +32,14 @@ public class CaretakerController {
     }
 
     @GetMapping
-    public List<CaretakerResponse> list(@RequestParam(required = false) String search,
+    public List<CaretakerResponse> list(AuthUser actor, @RequestParam(required = false) String search,
                                         @RequestParam(required = false) Integer companyId) {
-        return caretakerService.search(search, companyId);
+        return caretakerService.search(actor, search, companyId);
     }
 
     @GetMapping("/{id}")
-    public CaretakerResponse get(@PathVariable int id) {
-        return caretakerService.get(id);
+    public CaretakerResponse get(AuthUser actor, @PathVariable int id) {
+        return caretakerService.get(actor, id);
     }
 
     @PostMapping

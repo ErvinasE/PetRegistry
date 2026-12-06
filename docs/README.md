@@ -5,7 +5,7 @@ Course project for *Programavimo technologijos* (VILNIUS TECH).
 
 - **Java 21**, **JavaFX 21** (FXML, made with Scene Builder), **Maven** (wrapper included)
 - **LAB1:** class diagram + JavaFX GUI with CRUD for every class (data in memory)
-- **LAB2:** the same GUI on a **MySQL / MariaDB** database (XAMPP), plain JDBC with `PreparedStatement`
+- **LAB2:** the same GUI on a **MySQL / MariaDB** database (XAMPP). The desktop app and the REST API both use **Hibernate / JPA**
 
 ## Run it
 
@@ -16,6 +16,16 @@ mvnw javafx:run            (Windows: mvnw.cmd javafx:run)
 ```
 
 Or in IntelliJ IDEA: open the folder as a Maven project and run `com.example.petregistry.Launcher`.
+There is no `module-info.java` any more (Hibernate runs on the classpath), so always start with `Launcher` or `mvnw javafx:run`.
+
+**Login:** the program asks for a login first. Only an **administrator** and a **company manager** may use the desktop app.
+In memory mode: `admin` / `admin123`, or `rasa` / `Slaptazodis1` (manager of Letenėlė). A manager sees only the services,
+caretakers and reservations of his own company, and has no Vartotojai, Gyvūnai or Komentarai tabs.
+The login window has a **Duomenų bazė…** button, because the users of the database are different from the memory users.
+
+**New tabs and buttons** (they need the database, memory mode shows a hint): **Kalendorius** (work hours, breaks, vacations,
+how many animals at once, company days off), **Komentarai** (admin: hide or delete public comments), and on Rezervacijos the
+buttons **Žinutės** (chat) and **Ataskaita** (what the caretaker wrote, read only).
 
 The app starts with **demo data in memory**, so every tab works right away, without a database.
 
@@ -26,7 +36,8 @@ The app starts with **demo data in memory**, so every tab works right away, with
    Or from the command line: `C:\xampp\mysql\bin\mysql.exe -u root < docs\schema.sql`.
    It creates the database `pet_registry` with all tables **and the same demo data** as the memory mode.
    (Careful: it deletes an existing `pet_registry` database first.)
-3. In the app: **Duomenų bazė → Prisijungti…**. The defaults fit XAMPP:
+**An old `pet_registry` database must be imported again**: the schema has new tables and columns (calendar, messages, report, comments).
+3. In the app: **Duomenų bazė → Prisijungti…** (or the button in the login window). The defaults fit XAMPP:
    URL `jdbc:mysql://localhost:3306/pet_registry`, user `root`, empty password.
    The status bar shows "Prisijungta prie DB". **Atsijungti** goes back to memory.
 
@@ -95,7 +106,7 @@ Public (no token): `GET /`, `GET /view/services`, `GET /api/health`, `POST /api/
 | `GET /api/owners` `?search&blocked` · `POST /api/owners` | admin | List / create owners |
 | `GET, PUT /api/owners/{id}` | admin, or that owner | One owner |
 | `DELETE /api/owners/{id}` | admin | Delete an owner |
-| `GET /api/caretakers` `?search&companyId` · `GET /api/caretakers/{id}` | any | Caretakers (with `averageRating`) |
+| `GET /api/caretakers` `?search&companyId` · `GET /api/caretakers/{id}` | any | Caretakers (with `averageRating`). Username, e-mail and phone only for admin, the caretaker, and the manager of his company |
 | `POST /api/caretakers` · `DELETE /api/caretakers/{id}` | admin | Create / delete |
 | `PUT /api/caretakers/{id}` | admin, or that caretaker | Change (only an admin changes the company) |
 | `GET /api/companies` `?search&city&active` · `GET /api/companies/{id}` | any | Companies (with service / caretaker counts and `averageRating`) |
@@ -121,6 +132,18 @@ Public (no token): `GET /`, `GET /view/services`, `GET /api/health`, `POST /api/
 | `GET /api/caretakers/{caretakerId}/reservations` · `PATCH .../{id}/status?to=` | that caretaker, admin | The first URLs of the app |
 | `GET /api/reservations/{id}/reviews` · `GET .../review-targets` | person of it | Its reviews · who the author may review |
 | `POST /api/reservations/{id}/reviews` | owner or caretaker of it (admin: `authorId`) | Write a review (only COMPLETED) |
+| `GET /api/services` also takes `minRating&date&time&lat&lng&maxDistanceKm&sort=title|price|distance|rating|popularity&dir` | any | Rating filter, free time on a date, distance, sorting. The answer has `companyRating`, `popularity`, `distanceKm` |
+| `GET /api/services/{id}/availability?date&caretakerId` | any | Free start times of a day |
+| `GET /api/caretakers/{id}/calendar` · `.../calendar/day?date` | admin, the caretaker, manager of his company | Hours, breaks, time off, bookings |
+| `PUT /api/caretakers/{id}/work-hours` · `.../breaks` · `PATCH .../capacity?value` | same | Replace hours / breaks · animals at the same time |
+| `POST /api/caretakers/{id}/time-off` · `GET, POST /api/companies/{id}/time-off` · `PUT, DELETE /api/time-off/{id}` | same (company: admin, its manager) | Vacations and "not provided" periods |
+| `GET, POST /api/reservations/{id}/messages` · `GET .../participants` · `PATCH .../messages/read` | people of the reservation (admin only reads) | Chat |
+| `GET /api/messages/unread` · `PUT, DELETE /api/messages/{id}` | caller · the sender (admin may delete) | Unread counts per reservation · edit / delete |
+| `GET, PUT /api/reservations/{id}/report` | read: people of it. Write: the assigned caretaker (admin), while IN_PROGRESS / COMPLETED | Actions, fed, walk distance, real start and end |
+| `GET, POST /api/reservations/{id}/photos` · `GET, DELETE /api/photos/{id}` | same | Photos (multipart `file`, JPEG / PNG, max 5 MB) |
+| `GET, POST /api/reservations/{id}/incidents` · `DELETE /api/incidents/{id}` | same | Problems during the visit |
+| `GET, POST /api/caretakers/{id}/comments` · `/api/companies/{id}/comments` (`?flat=true`) · `PUT /api/comments/{id}` | any · author | Public comment tree, replies of any depth |
+| `DELETE /api/comments/{id}` (`?hard=true`) | admin | Hide (replies stay) or delete the whole branch |
 | `GET /api/reviews` `?reservationId&targetUserId&targetCompanyId` · `GET /api/reviews/{id}` | any | Active reviews (admin sees inactive too) |
 | `PUT, DELETE /api/reviews/{id}` | its author, admin | Change / delete |
 | `PATCH /api/reviews/{id}/deactivate` | admin | Hide a review (not counted in the average) |
@@ -135,18 +158,18 @@ The business rules are the same as in the desktop app (delete rules, status step
 
 ```
 controller (JavaFX)  →  service (rules, validation)  →  repo interface  ←  repo.memory (LAB1)
-                                                                       ←  repo.jdbc   (LAB2)  →  db.DatabaseManager
+                                                                       ←  repo.jpa    (LAB2)  →  db.JpaManager (Hibernate)
 ```
 
 | Package | What is in it |
 | --- | --- |
 | `model` | The classes from the diagram (`lab1-classes.puml`) |
-| `repo`, `repo.memory`, `repo.jdbc` | Storage interfaces and their two implementations. `Repositories` decides which one is in use |
+| `repo`, `repo.memory`, `repo.jpa` | Storage interfaces and their two implementations (memory and Hibernate). `Repositories` decides which one is in use |
 | `service` | All rules: validation (all errors at once), delete rules, status transitions, transactions |
 | `controller` + `resources/.../view/*.fxml` | Tabs, forms and dialogs |
-| `db` | The shared JDBC connection and readable database errors |
+| `db` | `JpaManager` (the Hibernate SessionFactory, sessions and transactions) and readable database errors |
 
-Controllers never contain SQL, and the JDBC code never imports JavaFX.
+Controllers never contain SQL, and the repository code never imports JavaFX.
 
 ## Documents
 

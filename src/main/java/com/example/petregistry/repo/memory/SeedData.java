@@ -1,5 +1,6 @@
 package com.example.petregistry.repo.memory;
 
+import com.example.petregistry.model.Administrator;
 import com.example.petregistry.model.Caretaker;
 import com.example.petregistry.model.Company;
 import com.example.petregistry.model.CompanyManager;
@@ -30,7 +31,7 @@ import java.util.Set;
 
 /**
  * Demo data so every tab has rows: 2 companies, 1 manager each, 3 caretakers, 3 owners, 5 pets, 5 services,
- * 5 reservations in different statuses, 2 reviews. Every user's password is "Slaptazodis1".
+ * 5 reservations in different statuses, 2 reviews. Every user's password is "Slaptazodis1" (the administrator: "admin123").
  * Average ratings stay 0 here: only ReviewService.refreshAverage sets them.
  */
 public final class SeedData {
@@ -46,6 +47,11 @@ public final class SeedData {
         // ---- Companies ----
         Company letenele = companies.create(company("Letenėlė", "123456789", "Vilnius", "Gedimino pr. 1"));
         Company uodegele = companies.create(company("Uodegėlė", "987654321", "Kaunas", "Laisvės al. 10"));
+
+        // ---- Administrator: logs in with admin / admin123 (the same as in schema.sql) ----
+        Administrator admin = new Administrator();
+        fillUser(admin, "admin", "System", "Admin", "admin@petregistry.local", null, BCrypt.hashpw("admin123", BCrypt.gensalt()));
+        users.create(admin);
 
         // ---- Managers: 1 per company ----
         CompanyManager rasa = new CompanyManager();

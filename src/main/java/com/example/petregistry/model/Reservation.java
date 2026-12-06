@@ -1,22 +1,57 @@
 package com.example.petregistry.model;
 
+import jakarta.persistence.*;
+import org.hibernate.annotations.Fetch;
+import org.hibernate.annotations.FetchMode;
+import org.hibernate.annotations.Formula;
+
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 
+@Entity
+@Table(name = "reservations")
 public class Reservation extends BaseEntity {
+    @Column(name = "start_at")          // "start" and "end" are SQL keywords
     private LocalDateTime start;
+
+    @Column(name = "end_at")
     private LocalDateTime end;
+
+    @Enumerated(EnumType.STRING)
     private ReservationStatus status = ReservationStatus.PENDING;
     private BigDecimal price;
     private LocalDateTime createdAt = LocalDateTime.now();
+
+    // The caretaker's report of the visit (requirement 11)
+    private LocalDateTime actualStart;
+    private LocalDateTime actualEnd;
+    private String actionsDescription;
+    private Boolean fed;
+    private BigDecimal walkDistanceKm;
+
+    @ManyToOne(fetch = FetchType.EAGER)
+    @JoinColumn(name = "owner_id")
     private PetOwner owner;
+
+    @ManyToOne(fetch = FetchType.EAGER)
+    @JoinColumn(name = "pet_id")
     private Pet pet;
+
+    @ManyToOne(fetch = FetchType.EAGER)
+    @JoinColumn(name = "service_id")
     private Service service;
+
+    @ManyToOne(fetch = FetchType.EAGER)      // may be null: no caretaker chosen
+    @JoinColumn(name = "caretaker_id")
     private Caretaker caretaker;
-    private final List<Review> reviews = new ArrayList<>();
+
+    // The other side of Review.reservation: no column of its own.
+    @OneToMany(mappedBy = "reservation", fetch = FetchType.EAGER)
+    @Fetch(FetchMode.SUBSELECT)
+    private List<Review> reviews = new ArrayList<>();
 
     public void confirm() {
         moveTo(ReservationStatus.CONFIRMED);
@@ -99,6 +134,46 @@ public class Reservation extends BaseEntity {
 
     public void setPrice(BigDecimal price) {
         this.price = price;
+    }
+
+    public LocalDateTime getActualStart() {
+        return actualStart;
+    }
+
+    public void setActualStart(LocalDateTime actualStart) {
+        this.actualStart = actualStart;
+    }
+
+    public LocalDateTime getActualEnd() {
+        return actualEnd;
+    }
+
+    public void setActualEnd(LocalDateTime actualEnd) {
+        this.actualEnd = actualEnd;
+    }
+
+    public String getActionsDescription() {
+        return actionsDescription;
+    }
+
+    public void setActionsDescription(String actionsDescription) {
+        this.actionsDescription = actionsDescription;
+    }
+
+    public Boolean getFed() {
+        return fed;
+    }
+
+    public void setFed(Boolean fed) {
+        this.fed = fed;
+    }
+
+    public BigDecimal getWalkDistanceKm() {
+        return walkDistanceKm;
+    }
+
+    public void setWalkDistanceKm(BigDecimal walkDistanceKm) {
+        this.walkDistanceKm = walkDistanceKm;
     }
 
     public LocalDateTime getCreatedAt() {

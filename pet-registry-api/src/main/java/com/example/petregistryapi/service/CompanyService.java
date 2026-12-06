@@ -33,10 +33,12 @@ public class CompanyService {
     private final ReservationRepository reservationRepository;
     private final UserRepository userRepository;
     private final Ratings ratings;
+    private final CommentService commentService;
 
     public CompanyService(CompanyRepository companyRepository, CaretakerRepository caretakerRepository,
                           CareServiceRepository serviceRepository, ReservationRepository reservationRepository,
-                          UserRepository userRepository, Ratings ratings) {
+                          UserRepository userRepository, Ratings ratings, CommentService commentService) {
+        this.commentService = commentService;
         this.companyRepository = companyRepository;
         this.caretakerRepository = caretakerRepository;
         this.serviceRepository = serviceRepository;
@@ -92,6 +94,7 @@ public class CompanyService {
         for (Caretaker caretaker : company.getCaretakers()) {
             caretaker.setCompany(null);         // the caretaker stays in Users, independent
         }
+        commentService.deleteAllOf(CommentService.Profile.COMPANY, id);     // the comments on its profile
         companyRepository.delete(company);
     }
 

@@ -7,6 +7,7 @@ import com.example.petregistryapi.entity.Caretaker;
 import com.example.petregistryapi.entity.Pet;
 import com.example.petregistryapi.entity.PetOwner;
 import com.example.petregistryapi.entity.Reservation;
+import com.example.petregistryapi.entity.ReservationPhoto;
 import com.example.petregistryapi.entity.ReservationStatus;
 import com.example.petregistryapi.entity.Role;
 import com.example.petregistryapi.entity.ServiceStatus;
@@ -18,6 +19,7 @@ import com.example.petregistryapi.repository.CareServiceRepository;
 import com.example.petregistryapi.repository.CaretakerRepository;
 import com.example.petregistryapi.repository.PetOwnerRepository;
 import com.example.petregistryapi.repository.PetRepository;
+import com.example.petregistryapi.repository.ReservationPhotoRepository;
 import com.example.petregistryapi.repository.ReservationRepository;
 import com.example.petregistryapi.repository.ReviewRepository;
 import com.example.petregistryapi.security.AuthUser;
@@ -45,10 +47,18 @@ public class ReservationService {
     private final CareServiceRepository serviceRepository;
     private final CaretakerRepository caretakerRepository;
     private final ReviewRepository reviewRepository;
+    private final AvailabilityService availabilityService;
+    private final ReservationPhotoRepository photoRepository;
+    private final FileStorage fileStorage;
 
     public ReservationService(ReservationRepository reservationRepository, PetOwnerRepository ownerRepository,
                               PetRepository petRepository, CareServiceRepository serviceRepository,
-                              CaretakerRepository caretakerRepository, ReviewRepository reviewRepository) {
+                              CaretakerRepository caretakerRepository, ReviewRepository reviewRepository,
+                              AvailabilityService availabilityService, ReservationPhotoRepository photoRepository,
+                              FileStorage fileStorage) {
+        this.availabilityService = availabilityService;
+        this.photoRepository = photoRepository;
+        this.fileStorage = fileStorage;
         this.reservationRepository = reservationRepository;
         this.ownerRepository = ownerRepository;
         this.petRepository = petRepository;
@@ -125,7 +135,7 @@ public class ReservationService {
         CareService service = serviceRepository.findById(request.serviceId()).orElse(null);
         Caretaker caretaker = findCaretakerOrNull(request.caretakerId());
 
-        checkRequest(owner, pet, service, caretaker, request.caretakerId());
+        checkRequest(owner, pet, service, caretaker, request.caretakerId(), request.start(), null);
 
         Reservation reservation = new Reservation();
         reservation.setOwner(owner);
@@ -167,7 +177,8 @@ public class ReservationService {
         }
         Pet pet = petRepository.findById(request.petId()).orElse(null);
         Caretaker caretaker = findCaretakerOrNull(request.caretakerId());
-        checkRequest(reservation.getOwner(), pet, reservation.getService(), caretaker, request.caretakerId());
+        checkRequest(reservation.getOwner(), pet, reservation.getService(), caretaker, request.caretakerId(),
+                request.start(), id);
 
         reservation.setPet(pet);
         reservation.setCaretaker(caretaker);
@@ -183,6 +194,11 @@ public class ReservationService {
         actor.requireAdmin();
         Reservation reservation = find(id);
         reviewRepository.deleteAll(reviewRepository.findByReservationIdOrderById(id));
+        // The messages, photo rows and incidents go with it (ON DELETE CASCADE); the photo files are removed here.
+        // (the photo rows are removed here too: they are loaded in memory and must not point at a deleted reservation)
+        List<ReservationPhoto> photos = photoRepository.findByReservationIdOrderById(id);
+        photos.forEach(p -> fileStorage.delete(p.getFileName()));
+        photoRepository.deleteAll(photos);
         reservationRepository.delete(reservation);
     }
 
@@ -205,6 +221,16 @@ public class ReservationService {
             throw refused(reservation.getStatus(), target);
         }
         reservation.setStatus(target);      // saved when the transaction ends
+        // The real start and end of the visit (requirement 11) are noted when the caretaker starts / finishes it.
+        if (target == ReservationStatus.IN_PROGRESS && reservation.getActualStart() == null) {
+            reservation.setActualStart(LocalDateTime.now());
+        }
+        if (target == ReservationStatus.COMPLETED) {
+            if (reservation.getActualStart() == null) {
+                reservation.setActualStart(LocalDateTime.now());
+            }
+            reservation.setActualEnd(LocalDateTime.now());
+        }
         return ReservationResponse.from(reservation);
     }
 
@@ -250,6 +276,11 @@ public class ReservationService {
         if (caretakerId != null && (caretaker == null || !worksFor(caretaker, reservation.getService()))) {
             throw new InvalidInputException(Map.of("caretakerId", "Prižiūrėtojas nedirba šios paslaugos įmonėje"));
         }
+        if (caretaker != null && !availabilityService.isFree(reservation.getService(), caretaker,
+                reservation.getStart(), reservation.getId())) {
+            throw new InvalidInputException(Map.of("caretakerId",
+                    "Prižiūrėtojas šiuo metu užimtas arba nedirba (darbo laikas, pertrauka, atostogos ar daug gyvūnų)"));
+        }
         reservation.setCaretaker(caretaker);
         return ReservationResponse.from(reservation);
     }
@@ -272,7 +303,9 @@ public class ReservationService {
     }
 
     // The rules of the desktop ReservationService.validate, for a visit that has not started yet.
-    private void checkRequest(PetOwner owner, Pet pet, CareService service, Caretaker caretaker, Integer caretakerId) {
+    // Also the calendar (requirement 8): the start must be free for the chosen caretaker, or for anybody of the company.
+    private void checkRequest(PetOwner owner, Pet pet, CareService service, Caretaker caretaker, Integer caretakerId,
+                              LocalDateTime start, Integer ignoreReservationId) {
         Map<String, String> errors = new LinkedHashMap<>();
         if (pet == null || !pet.getOwner().getId().equals(owner.getId())) {
             errors.put("petId", "Šis gyvūnas nepriklauso šeimininkui");
@@ -284,6 +317,14 @@ public class ReservationService {
         }
         if (caretakerId != null && (caretaker == null || (service != null && !worksFor(caretaker, service)))) {
             errors.put("caretakerId", "Prižiūrėtojas nedirba šios paslaugos įmonėje");
+        }
+        if (errors.isEmpty() && service != null) {
+            boolean free = caretaker != null
+                    ? availabilityService.isFree(service, caretaker, start, ignoreReservationId)
+                    : availabilityService.anyoneFree(service, start, ignoreReservationId);
+            if (!free) {
+                errors.put("start", "Šiuo laiku paslauga neprieinama (ne darbo laikas, pertrauka, atostogos arba visi užimti)");
+            }
         }
         if (!errors.isEmpty()) {
             throw new InvalidInputException(errors);

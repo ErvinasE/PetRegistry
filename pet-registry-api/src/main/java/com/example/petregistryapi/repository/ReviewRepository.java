@@ -33,4 +33,12 @@ public interface ReviewRepository extends JpaRepository<Review, Integer> {
 
     @Query("SELECT AVG(r.rating) FROM Review r WHERE r.targetCompany.id = :companyId AND r.active = true")
     Double averageForCompany(@Param("companyId") Integer companyId);
+
+    // The rating of a provider = its own reviews + the reviews of its caretakers. null when there are none.
+    @Query("""
+           SELECT AVG(r.rating) FROM Review r
+           WHERE r.active = true
+             AND (r.targetCompany.id = :companyId
+                  OR r.targetUser.id IN (SELECT ct.id FROM Caretaker ct WHERE ct.company.id = :companyId))""")
+    Double averageForProvider(@Param("companyId") Integer companyId);
 }

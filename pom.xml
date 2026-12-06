@@ -13,6 +13,7 @@
         <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
         <junit.version>5.12.1</junit.version>
         <javafx.version>21.0.6</javafx.version>
+        <hibernate.version>7.4.15.Final</hibernate.version>
     </properties>
 
     <dependencies>
@@ -33,11 +34,17 @@
             <artifactId>jbcrypt</artifactId>
             <version>0.4</version>
         </dependency>
-        <!-- Added for LAB2: JDBC driver (MySQL and MariaDB/XAMPP) -->
+        <!-- JDBC driver (MySQL and MariaDB/XAMPP). Hibernate uses it under the hood. -->
         <dependency>
             <groupId>com.mysql</groupId>
             <artifactId>mysql-connector-j</artifactId>
             <version>9.1.0</version>
+        </dependency>
+        <!-- Hibernate = the JPA implementation. The desktop app and the REST API both use Hibernate/JPA. -->
+        <dependency>
+            <groupId>org.hibernate.orm</groupId>
+            <artifactId>hibernate-core</artifactId>
+            <version>${hibernate.version}</version>
         </dependency>
 
         <dependency>
@@ -73,7 +80,7 @@
                         <!-- Default configuration for running with: mvn clean javafx:run -->
                         <id>default-cli</id>
                         <configuration>
-                            <mainClass>com.example.petregistry/com.example.petregistry.MainApp</mainClass>
+                            <mainClass>com.example.petregistry.Launcher</mainClass>
                             <launcher>app</launcher>
                             <jlinkZipName>app</jlinkZipName>
                             <jlinkImageName>app</jlinkImageName>

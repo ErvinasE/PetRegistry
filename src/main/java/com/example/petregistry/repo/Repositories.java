@@ -1,12 +1,16 @@
 package com.example.petregistry.repo;
 
-import com.example.petregistry.db.DatabaseManager;
-import com.example.petregistry.repo.jdbc.JdbcCompanyRepository;
-import com.example.petregistry.repo.jdbc.JdbcPetRepository;
-import com.example.petregistry.repo.jdbc.JdbcReservationRepository;
-import com.example.petregistry.repo.jdbc.JdbcReviewRepository;
-import com.example.petregistry.repo.jdbc.JdbcServiceRepository;
-import com.example.petregistry.repo.jdbc.JdbcUserRepository;
+import com.example.petregistry.db.JpaManager;
+import com.example.petregistry.repo.jpa.JpaCalendarRepository;
+import com.example.petregistry.repo.jpa.JpaCommentRepository;
+import com.example.petregistry.repo.jpa.JpaCompanyRepository;
+import com.example.petregistry.repo.jpa.JpaMessageRepository;
+import com.example.petregistry.repo.jpa.JpaReportRepository;
+import com.example.petregistry.repo.jpa.JpaPetRepository;
+import com.example.petregistry.repo.jpa.JpaReservationRepository;
+import com.example.petregistry.repo.jpa.JpaReviewRepository;
+import com.example.petregistry.repo.jpa.JpaServiceRepository;
+import com.example.petregistry.repo.jpa.JpaUserRepository;
 import com.example.petregistry.repo.memory.InMemoryCompanyRepository;
 import com.example.petregistry.repo.memory.InMemoryPetRepository;
 import com.example.petregistry.repo.memory.InMemoryReservationRepository;
@@ -16,7 +20,7 @@ import com.example.petregistry.repo.memory.InMemoryUserRepository;
 import com.example.petregistry.repo.memory.SeedData;
 
 /**
- * The one place that decides which storage is in use (memory or JDBC).
+ * The one place that decides which storage is in use (memory or database).
  * Services call Repositories.pets() etc. every time, so they follow a switch.
  */
 public final class Repositories {
@@ -27,6 +31,12 @@ public final class Repositories {
     private static PetRepository pets;
     private static ReservationRepository reservations;
     private static ReviewRepository reviews;
+    // Calendar, chat, report and comments exist only in the database (memory mode has no such data)
+    private static CalendarRepository calendar;
+    private static MessageRepository messages;
+    private static ReportRepository reports;
+    private static CommentRepository comments;
+
     private static boolean database;
 
     private Repositories() {
@@ -41,20 +51,28 @@ public final class Repositories {
         reservations = new InMemoryReservationRepository();
         reviews = new InMemoryReviewRepository();
         SeedData.fill(users, companies, services, pets, reservations, reviews);
+        calendar = null;
+        messages = null;
+        reports = null;
+        comments = null;
         database = false;
     }
 
-    /** Switches to JDBC. Call after DatabaseManager.connect(). */
+    /** Switches to the database (Hibernate/JPA). Call after JpaManager.connect(). */
     public static void useDatabase() {
-        if (!DatabaseManager.isConnected()) {
-            throw new IllegalStateException("Connect first: DatabaseManager.connect(...)");
+        if (!JpaManager.isConnected()) {
+            throw new IllegalStateException("Connect first: JpaManager.connect(...)");
         }
-        users = new JdbcUserRepository();
-        companies = new JdbcCompanyRepository();
-        services = new JdbcServiceRepository();
-        pets = new JdbcPetRepository();
-        reservations = new JdbcReservationRepository();
-        reviews = new JdbcReviewRepository();
+        users = new JpaUserRepository();
+        companies = new JpaCompanyRepository();
+        services = new JpaServiceRepository();
+        pets = new JpaPetRepository();
+        reservations = new JpaReservationRepository();
+        reviews = new JpaReviewRepository();
+        calendar = new JpaCalendarRepository();
+        messages = new JpaMessageRepository();
+        reports = new JpaReportRepository();
+        comments = new JpaCommentRepository();
         database = true;
     }
 
@@ -65,7 +83,7 @@ public final class Repositories {
     /** Runs several repository calls as one unit: all saved, or none. Database: SQL transaction; memory: just runs the work. */
     public static void inTransaction(Runnable work) {
         if (database) {
-            DatabaseManager.inTransaction(work);
+            JpaManager.inTransaction(work);
         } else {
             work.run();
         }
@@ -93,6 +111,29 @@ public final class Repositories {
 
     public static ReviewRepository reviews() {
         return ready(reviews);
+    }
+
+    public static CalendarRepository calendar() {
+        return databaseOnly(calendar);
+    }
+
+    public static MessageRepository messages() {
+        return databaseOnly(messages);
+    }
+
+    public static ReportRepository reports() {
+        return databaseOnly(reports);
+    }
+
+    public static CommentRepository comments() {
+        return databaseOnly(comments);
+    }
+
+    private static <R> R databaseOnly(R repository) {
+        if (repository == null) {
+            throw new IllegalStateException("Ši funkcija veikia tik prisijungus prie duomenų bazės (meniu Duomenų bazė → Prisijungti)");
+        }
+        return repository;
     }
 
     /** A clear error instead of a NullPointerException somewhere later. */

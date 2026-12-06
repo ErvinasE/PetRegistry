@@ -561,3 +561,18 @@ reservation is private data: 404 does not confirm that reservation 2 exists.
 They cannot: `username` is `UNIQUE` in the database, and `UserRules.check` also checks it before saving, so the client
 gets a readable 400 and not a raw database error.
 </details>
+
+
+## 12. New in the last step: calendar, search, messages, report, comments
+
+Short map (the endpoint list is in `docs/README.md`, requests in `api-demo.http`):
+
+- **Calendar rules** live in `AvailabilityService`: a time is free when it is inside the working hours, not in a break,
+  not in a vacation, and fewer animals than the caretaker's maximum are booked. Booking, editing and assigning a
+  caretaker all call it, so the rules cannot be skipped.
+- **Privacy (requirement 3):** `CaretakerService.toResponse` decides which answer a caller gets. Contact data goes only to the
+  admin, the caretaker himself, and the manager of his company.
+- **Comment threads** have no depth limit. The tree is built in a loop, not by recursion, and a branch is deleted in
+  code (MySQL stops a cascade after 15 levels).
+- **Uploads:** the file type is checked by its first bytes (not by the name the client sends), and the size is limited.
+- **Limits:** no push messages (the app asks again every few seconds); photos are on the server disk, not in the database.

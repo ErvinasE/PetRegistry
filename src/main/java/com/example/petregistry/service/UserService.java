@@ -42,11 +42,13 @@ public class UserService {
 
     /** For caretaker choice lists. companyId = null means all caretakers. */
     public List<Caretaker> findCaretakers(Integer companyId) {
-        return Repositories.users().findCaretakers(companyId);
+        Integer own = CurrentUser.scopeCompanyId();   // a manager sees only the caretakers of his own company
+        return Repositories.users().findCaretakers(own != null ? own : companyId);
     }
 
     /** On create, the password is required and both fields must be equal. Only the hash is stored. */
     public User create(User user, String password, String passwordRepeat) {
+        CurrentUser.requireAdmin();
         validate(user, password, passwordRepeat);
         user.setPasswordHash(hash(password));
         return Repositories.users().create(user);
@@ -54,6 +56,7 @@ public class UserService {
 
     /** On edit, blank password fields mean "keep the old password". */
     public void update(User user, String password, String passwordRepeat) {
+        CurrentUser.requireAdmin();
         validate(user, password, passwordRepeat);
         if (wantsNewPassword(password, passwordRepeat)) {
             user.setPasswordHash(hash(password));
@@ -72,11 +75,13 @@ public class UserService {
 
     /** Blocking isn't a form edit: no validation, no password fields. A blocked user can't log in. */
     public void setBlocked(User user, boolean blocked) {
+        CurrentUser.requireAdmin();
         user.setBlocked(blocked);
         Repositories.users().update(user);
     }
 
     public void delete(User user) {
+        CurrentUser.requireAdmin();
         if (user instanceof PetOwner owner) {
             deleteOwner(owner);
         } else if (user instanceof Caretaker caretaker) {

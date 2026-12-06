@@ -1,5 +1,6 @@
 package com.example.petregistryapi.service;
 
+import com.example.petregistryapi.dto.CalendarDtos.FreeSlot;
 import com.example.petregistryapi.dto.CaretakerResponse;
 import com.example.petregistryapi.dto.ServiceRequest;
 import com.example.petregistryapi.dto.ServiceResponse;
@@ -18,12 +19,16 @@ import com.example.petregistryapi.exception.NotFoundException;
 import com.example.petregistryapi.repository.CareServiceRepository;
 import com.example.petregistryapi.repository.CompanyRepository;
 import com.example.petregistryapi.repository.ReservationRepository;
+import com.example.petregistryapi.repository.ReviewRepository;
 import com.example.petregistryapi.security.AuthUser;
 import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
+import java.time.LocalDate;
+import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -40,41 +45,66 @@ public class CatalogService {
     private final CareServiceRepository serviceRepository;
     private final CompanyRepository companyRepository;
     private final ReservationRepository reservationRepository;
+    private final ReviewRepository reviewRepository;
+    private final AvailabilityService availabilityService;
+    private final CaretakerService caretakerService;
 
     public CatalogService(CareServiceRepository serviceRepository, CompanyRepository companyRepository,
-                          ReservationRepository reservationRepository) {
+                          ReservationRepository reservationRepository, ReviewRepository reviewRepository,
+                          AvailabilityService availabilityService, CaretakerService caretakerService) {
         this.serviceRepository = serviceRepository;
         this.companyRepository = companyRepository;
         this.reservationRepository = reservationRepository;
+        this.reviewRepository = reviewRepository;
+        this.availabilityService = availabilityService;
+        this.caretakerService = caretakerService;
     }
 
     // Every service, for the public HTML table
     public List<ServiceResponse> getCatalog() {
         return serviceRepository.findAll(Sort.by("id")).stream()
-                .map(ServiceResponse::from)
+                .map(s -> toResponse(s, null, null))
                 .toList();
     }
 
-    public List<ServiceResponse> search(AuthUser actor, ServiceType type, Integer companyId,
-                                        BigDecimal minPrice, BigDecimal maxPrice, String title,
-                                        Integer minDuration, Integer maxDuration, ServiceLocation location,
-                                        ServiceStatus status, Species species, PetSize size, String city) {
-        return serviceRepository.search(onlyBookable(actor), type, companyId, minPrice, maxPrice,
-                        UserRules.blankToNull(title), minDuration, maxDuration, location, status, species, size,
-                        UserRules.blankToNull(city)).stream()
-                .map(ServiceResponse::from)
-                .toList();
+    // The database does the simple filters. Rating, free time and distance are checked here, then the list is sorted.
+    public List<ServiceResponse> search(AuthUser actor, ServiceFilter f) {
+        checkFilter(f);
+        List<ServiceResponse> result = new ArrayList<>();
+        for (CareService s : serviceRepository.search(onlyBookable(actor), f.type(), f.companyId(), f.minPrice(),
+                f.maxPrice(), UserRules.blankToNull(f.title()), f.minDuration(), f.maxDuration(), f.location(),
+                f.status(), f.species(), f.size(), UserRules.blankToNull(f.city()))) {
+            ServiceResponse response = toResponse(s, f.lat(), f.lng());
+            if (f.minRating() != null && response.companyRating() < f.minRating()) {
+                continue;
+            }
+            if (f.maxDistanceKm() != null
+                    && (response.distanceKm() == null || response.distanceKm() > f.maxDistanceKm())) {
+                continue;
+            }
+            if (f.date() != null && !availabilityService.hasFreeSlot(s, f.date(), f.time())) {
+                continue;
+            }
+            result.add(response);
+        }
+        sort(result, f);
+        return result;
     }
 
     public ServiceResponse get(AuthUser actor, int id) {
-        return ServiceResponse.from(findVisible(actor, id));
+        return toResponse(findVisible(actor, id), null, null);
     }
 
-    // Who can do this service: the caretakers of its company
+    // Who can do this service: the caretakers of its company (contact data only for those who may see it)
     public List<CaretakerResponse> caretakers(AuthUser actor, int serviceId) {
         return findVisible(actor, serviceId).getCompany().getCaretakers().stream()
-                .map(c -> CaretakerResponse.from(c, 0))
+                .map(c -> caretakerService.toResponse(actor, c))
                 .toList();
+    }
+
+    // The free start times of the service on one day (the calendar, requirement 8)
+    public List<FreeSlot> availability(AuthUser actor, int serviceId, LocalDate date, Integer caretakerId) {
+        return availabilityService.freeSlots(findVisible(actor, serviceId), date, caretakerId);
     }
 
     @Transactional
@@ -95,7 +125,7 @@ public class CatalogService {
         apply(service, request);
         service.setCompany(company);
         service.setStatus(ServiceStatus.ACTIVE);
-        return ServiceResponse.from(serviceRepository.save(service));
+        return toResponse(serviceRepository.save(service), null, null);
     }
 
     @Transactional
@@ -111,7 +141,7 @@ public class CatalogService {
         validate(request, company);
         apply(service, request);
         service.setCompany(company);
-        return ServiceResponse.from(service);
+        return toResponse(service, null, null);
     }
 
     // Rule: has reservations -> deactivate instead (kept for history); else delete.
@@ -122,7 +152,7 @@ public class CatalogService {
         requireAdminOrManagerOfService(actor, service);
         if (reservationRepository.countByServiceId(id) > 0) {
             service.setStatus(ServiceStatus.INACTIVE);
-            return Optional.of(ServiceResponse.from(service));
+            return Optional.of(toResponse(service, null, null));
         }
         serviceRepository.delete(service);
         return Optional.empty();
@@ -137,7 +167,70 @@ public class CatalogService {
             throw new BusinessRuleException("Neaktyvios paslaugos būsenos keisti negalima");
         }
         service.setStatus(flag ? ServiceStatus.TEMPORARILY_UNAVAILABLE : ServiceStatus.ACTIVE);
-        return ServiceResponse.from(service);
+        return toResponse(service, null, null);
+    }
+
+    // The response with the rating, the popularity and (when the client sent its position) the distance
+    private ServiceResponse toResponse(CareService s, Double lat, Double lng) {
+        Double rating = reviewRepository.averageForProvider(s.getCompany().getId());
+        Double distance = null;
+        if (lat != null && lng != null && s.getCompany().getLatitude() != null && s.getCompany().getLongitude() != null) {
+            distance = Math.round(haversineKm(lat, lng, s.getCompany().getLatitude(), s.getCompany().getLongitude()) * 10) / 10.0;
+        }
+        return ServiceResponse.from(s, rating == null ? 0 : Math.round(rating * 100) / 100.0,
+                reservationRepository.popularity(s.getId()), distance);
+    }
+
+    // Distance over the Earth's surface between two points, in km
+    static double haversineKm(double lat1, double lng1, double lat2, double lng2) {
+        double dLat = Math.toRadians(lat2 - lat1);
+        double dLng = Math.toRadians(lng2 - lng1);
+        double a = Math.sin(dLat / 2) * Math.sin(dLat / 2)
+                + Math.cos(Math.toRadians(lat1)) * Math.cos(Math.toRadians(lat2)) * Math.sin(dLng / 2) * Math.sin(dLng / 2);
+        return 6371.0 * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+    }
+
+    private void checkFilter(ServiceFilter f) {
+        Map<String, String> errors = new LinkedHashMap<>();
+        String sort = f.sort() == null ? "title" : f.sort();
+        if (!List.of("title", "price", "distance", "rating", "popularity").contains(sort)) {
+            errors.put("sort", "Rikiuoti galima pagal: title, price, distance, rating, popularity");
+        }
+        if (f.dir() != null && !f.dir().equals("asc") && !f.dir().equals("desc")) {
+            errors.put("dir", "Kryptis: asc arba desc");
+        }
+        boolean needsPosition = "distance".equals(sort) || f.maxDistanceKm() != null;
+        if (needsPosition && (f.lat() == null || f.lng() == null)) {
+            errors.put("lat", "Atstumui nurodykite lat ir lng");
+        }
+        if (f.minRating() != null && (f.minRating() < 0 || f.minRating() > 5)) {
+            errors.put("minRating", "Įvertinimas 0–5");
+        }
+        if (f.time() != null && f.date() == null) {
+            errors.put("date", "Laikui nurodykite ir datą");
+        }
+        if (!errors.isEmpty()) {
+            throw new InvalidInputException(errors);
+        }
+    }
+
+    // Each sort has a usual direction: price and distance go up, rating and popularity go down.
+    private void sort(List<ServiceResponse> list, ServiceFilter f) {
+        String sort = f.sort() == null ? "title" : f.sort();
+        boolean descByDefault = sort.equals("rating") || sort.equals("popularity");
+        boolean desc = f.dir() == null ? descByDefault : f.dir().equals("desc");
+        Comparator<ServiceResponse> byTitle = Comparator.comparing(ServiceResponse::title, String.CASE_INSENSITIVE_ORDER);
+        Comparator<ServiceResponse> comparator = switch (sort) {
+            case "price" -> Comparator.comparing(ServiceResponse::price);
+            case "rating" -> Comparator.comparingDouble(ServiceResponse::companyRating);
+            case "popularity" -> Comparator.comparingLong(ServiceResponse::popularity);
+            case "distance" -> Comparator.comparing(ServiceResponse::distanceKm, Comparator.nullsLast(Comparator.naturalOrder()));
+            default -> byTitle;
+        };
+        if (desc) {
+            comparator = comparator.reversed();
+        }
+        list.sort(comparator.thenComparing(byTitle));
     }
 
     private static boolean onlyBookable(AuthUser actor) {

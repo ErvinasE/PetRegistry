@@ -24,4 +24,8 @@ public interface UserRepository extends JpaRepository<User, Integer> {
     // The delete rule of a company: it may not have managers
     @Query("SELECT COUNT(m) FROM CompanyManager m WHERE m.company.id = :companyId")
     long countManagersOf(@Param("companyId") Integer companyId);
+
+    // The managers of a company (they take part in the chats of its reservations)
+    @Query("SELECT m FROM CompanyManager m WHERE m.company.id = :companyId")
+    java.util.List<com.example.petregistryapi.entity.CompanyManager> findManagersOf(@Param("companyId") Integer companyId);
 }

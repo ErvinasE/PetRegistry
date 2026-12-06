@@ -158,8 +158,39 @@ public class ReservationsTabController {
         if (!Dialogs.confirm(window(), "Šalinti rezervaciją", question)) {
             return;
         }
-        reservationService.delete(reservation);
+        try {
+            reservationService.delete(reservation);
+        } catch (BusinessRuleException e) {
+            Dialogs.error(window(), "Pašalinti negalima", e.getMessage());
+        }
         refresh();
+    }
+
+    /** Žinutės: the chat of the selected reservation (database only). */
+    @FXML
+    private void onMessages() {
+        Reservation reservation = selectedOrWarn();
+        if (reservation != null && databaseOrWarn()) {
+            ChatDialog.show(window(), reservation);
+        }
+    }
+
+    /** Ataskaita: what the caretaker wrote about the visit (database only). */
+    @FXML
+    private void onReport() {
+        Reservation reservation = selectedOrWarn();
+        if (reservation != null && databaseOrWarn()) {
+            ReportDialog.show(window(), reservation);
+        }
+    }
+
+    private boolean databaseOrWarn() {
+        if (!com.example.petregistry.repo.Repositories.isDatabase()) {
+            Dialogs.info(window(), "Reikia duomenų bazės",
+                    "Žinutės ir ataskaitos laikomos duomenų bazėje. Prisijunkite: meniu Duomenų bazė → Prisijungti…");
+            return false;
+        }
+        return true;
     }
 
     /** Keisti būseną: offers only the moves the transition table allows. */

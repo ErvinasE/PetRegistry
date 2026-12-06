@@ -650,3 +650,157 @@ Authorization: Bearer {{admin}}
 ###
 DELETE {{host}}/api/companies/{{demoCompanyId}}
 Authorization: Bearer {{admin}}
+
+
+################################################################################
+# NEW FEATURES (calendar, search, messages, service report, comments)
+# Uses the demo data of docs/schema.sql: caretaker 4 (Tomas, company 1), reservation 2 and 4, services 1-5.
+# Run the login requests at the top of this file first (they set the tokens).
+################################################################################
+
+### Search: rating filter + sorting (best rated first)
+GET {{host}}/api/services?minRating=4&sort=rating&dir=desc
+Authorization: Bearer {{owner}}
+
+### Search: only services with a free time on a date, cheapest first
+GET {{host}}/api/services?date=2027-03-15&time=10:00&sort=price
+Authorization: Bearer {{owner}}
+
+### Search: by distance from a point (Vilnius centre), nearest first
+GET {{host}}/api/services?lat=54.687&lng=25.279&maxDistanceKm=30&sort=distance
+Authorization: Bearer {{owner}}
+
+### Free start times of a service on a day
+GET {{host}}/api/services/1/availability?date=2027-03-15
+Authorization: Bearer {{owner}}
+
+### The calendar of a caretaker (manager of his company, the caretaker himself or admin)
+GET {{host}}/api/caretakers/4/calendar
+Authorization: Bearer {{manager}}
+
+### One day of the calendar: hours, breaks, time off and bookings
+GET {{host}}/api/caretakers/4/calendar/day?date=2027-03-15
+Authorization: Bearer {{manager}}
+
+### Replace the working hours (Monday-Friday 09:00-18:00)
+PUT {{host}}/api/caretakers/4/work-hours
+Authorization: Bearer {{manager}}
+Content-Type: application/json
+
+{ "items": [
+  { "dayOfWeek": 1, "startTime": "09:00", "endTime": "18:00" },
+  { "dayOfWeek": 2, "startTime": "09:00", "endTime": "18:00" },
+  { "dayOfWeek": 3, "startTime": "09:00", "endTime": "18:00" },
+  { "dayOfWeek": 4, "startTime": "09:00", "endTime": "18:00" },
+  { "dayOfWeek": 5, "startTime": "09:00", "endTime": "18:00" } ] }
+
+### Replace the breaks (dayOfWeek null = every day)
+PUT {{host}}/api/caretakers/4/breaks
+Authorization: Bearer {{manager}}
+Content-Type: application/json
+
+{ "items": [ { "dayOfWeek": null, "startTime": "13:00", "endTime": "14:00" } ] }
+
+### How many animals at the same time
+PATCH {{host}}/api/caretakers/4/capacity?value=2
+Authorization: Bearer {{manager}}
+
+### A vacation of a caretaker
+POST {{host}}/api/caretakers/4/time-off
+Authorization: Bearer {{manager}}
+Content-Type: application/json
+
+{ "from": "2027-07-01T00:00:00", "to": "2027-07-14T23:59:00", "kind": "VACATION", "note": "Atostogos" }
+
+### The whole company does not work
+POST {{host}}/api/companies/1/time-off
+Authorization: Bearer {{manager}}
+Content-Type: application/json
+
+{ "from": "2027-12-24T00:00:00", "to": "2027-12-26T23:59:00", "kind": "UNAVAILABLE", "note": "Šventės" }
+
+### Messages of a reservation (people of the reservation; an admin reads only)
+GET {{host}}/api/reservations/2/messages
+Authorization: Bearer {{owner}}
+
+###
+GET {{host}}/api/reservations/2/participants
+Authorization: Bearer {{owner}}
+
+###
+POST {{host}}/api/reservations/2/messages
+Authorization: Bearer {{owner}}
+Content-Type: application/json
+
+{ "body": "Ar galite atvykti 10 minučių anksčiau?", "recipientId": null }
+
+### Unread counts per reservation (the red dots), then mark one chat as read
+GET {{host}}/api/messages/unread
+Authorization: Bearer {{caretaker}}
+
+###
+PATCH {{host}}/api/reservations/2/messages/read
+Authorization: Bearer {{caretaker}}
+
+### Report of a visit (assigned caretaker, only while IN_PROGRESS or COMPLETED)
+GET {{host}}/api/reservations/3/report
+Authorization: Bearer {{owner}}
+
+###
+PUT {{host}}/api/reservations/3/report
+Authorization: Bearer {{caretaker}}
+Content-Type: application/json
+
+{ "actionsDescription": "Pavedžiojau parke, davžiau vandens", "fed": true, "walkDistanceKm": 3.2 }
+
+### Upload a photo (multipart, field "file", JPEG or PNG, max 5 MB). Pick a file in IntelliJ.
+POST {{host}}/api/reservations/3/photos
+Authorization: Bearer {{caretaker}}
+Content-Type: multipart/form-data; boundary=Boundary
+
+--Boundary
+Content-Disposition: form-data; name="file"; filename="photo.jpg"
+Content-Type: image/jpeg
+
+< ./photo.jpg
+--Boundary--
+
+###
+GET {{host}}/api/reservations/3/photos
+Authorization: Bearer {{owner}}
+
+### An incident
+POST {{host}}/api/reservations/3/incidents
+Authorization: Bearer {{caretaker}}
+Content-Type: application/json
+
+{ "description": "Šuo prasiskverbė pro tvorą, bet greitai sugrįžo" }
+
+### Public comments on a caretaker: a tree, or ?flat=true
+GET {{host}}/api/caretakers/5/comments
+Authorization: Bearer {{owner}}
+
+###
+POST {{host}}/api/caretakers/5/comments
+Authorization: Bearer {{owner}}
+Content-Type: application/json
+
+{ "body": "Ar dirbate savaitgaliais?", "parentId": null }
+
+### A reply to comment 1 (any depth)
+POST {{host}}/api/caretakers/5/comments
+Authorization: Bearer {{caretaker}}
+Content-Type: application/json
+
+{ "body": "Taip, šeštadieniais iki 14 val.", "parentId": 1 }
+
+### Edit your own comment
+PUT {{host}}/api/comments/1
+Authorization: Bearer {{owner}}
+Content-Type: application/json
+
+{ "body": "Ar dirbate savaitgaliais? (pataisyta)" }
+
+### Admin: hide a comment (replies stay), or delete the whole branch with ?hard=true
+DELETE {{host}}/api/comments/1
+Authorization: Bearer {{admin}}

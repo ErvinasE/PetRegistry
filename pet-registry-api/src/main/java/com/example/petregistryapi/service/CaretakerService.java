@@ -29,9 +29,12 @@ public class CaretakerService {
     private final ReservationRepository reservationRepository;
     private final UserRules userRules;
     private final Ratings ratings;
+    private final CommentService commentService;
 
     public CaretakerService(CaretakerRepository caretakerRepository, CompanyRepository companyRepository,
-                            ReservationRepository reservationRepository, UserRules userRules, Ratings ratings) {
+                            ReservationRepository reservationRepository, UserRules userRules, Ratings ratings,
+                            CommentService commentService) {
+        this.commentService = commentService;
         this.caretakerRepository = caretakerRepository;
         this.companyRepository = companyRepository;
         this.reservationRepository = reservationRepository;
@@ -39,14 +42,23 @@ public class CaretakerService {
         this.ratings = ratings;
     }
 
-    public List<CaretakerResponse> search(String text, Integer companyId) {
+    public List<CaretakerResponse> search(AuthUser actor, String text, Integer companyId) {
         return caretakerRepository.search(UserRules.blankToNull(text), companyId).stream()
-                .map(this::toResponse)
+                .map(c -> toResponse(actor, c))
                 .toList();
     }
 
-    public CaretakerResponse get(int id) {
-        return toResponse(find(id));
+    public CaretakerResponse get(AuthUser actor, int id) {
+        return toResponse(actor, find(id));
+    }
+
+    // Contact data (username, e-mail, phone): administrator, the caretaker himself, the manager of his company.
+    // Everybody else gets the public view.
+    public CaretakerResponse toResponse(AuthUser actor, Caretaker caretaker) {
+        boolean full = actor.isAdmin() || actor.id() == caretaker.getId()
+                || (caretaker.getCompany() != null && actor.managesCompany(caretaker.getCompany().getId()));
+        double rating = ratings.forUser(caretaker.getId());
+        return full ? CaretakerResponse.from(caretaker, rating) : CaretakerResponse.publicView(caretaker, rating);
     }
 
     @Transactional
@@ -54,7 +66,7 @@ public class CaretakerService {
         actor.requireAdmin();
         Caretaker caretaker = new Caretaker();
         checkAndApply(null, caretaker, request, true);
-        return toResponse(caretakerRepository.save(caretaker));
+        return toResponse(actor, caretakerRepository.save(caretaker));
     }
 
     @Transactional
@@ -62,7 +74,7 @@ public class CaretakerService {
         actor.requireAdminOrSelf(id);
         Caretaker caretaker = find(id);
         checkAndApply(id, caretaker, request, actor.isAdmin());
-        return toResponse(caretaker);
+        return toResponse(actor, caretaker);
     }
 
     @Transactional
@@ -74,11 +86,8 @@ public class CaretakerService {
             throw new BusinessRuleException("Prižiūrėtojo „" + caretaker.getFullName()
                     + "“ pašalinti negalima: jam priskirta rezervacijų (" + count + ")");
         }
+        commentService.deleteAllOf(CommentService.Profile.CARETAKER, id);   // the comments on his profile
         caretakerRepository.delete(caretaker);   // company_id is on this row, so the link goes too
-    }
-
-    private CaretakerResponse toResponse(Caretaker caretaker) {
-        return CaretakerResponse.from(caretaker, ratings.forUser(caretaker.getId()));
     }
 
     private Caretaker find(int id) {

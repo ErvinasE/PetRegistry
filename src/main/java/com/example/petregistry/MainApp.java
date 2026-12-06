@@ -1,11 +1,12 @@
 package com.example.petregistry;
 
 import com.example.petregistry.controller.MainController;
-import com.example.petregistry.db.DatabaseManager;
+import com.example.petregistry.db.JpaManager;
 import com.example.petregistry.repo.Repositories;
 import com.example.petregistry.service.ReviewService;
 import com.example.petregistry.util.Dialogs;
 import javafx.application.Application;
+import javafx.application.Platform;
 import javafx.fxml.FXMLLoader;
 import javafx.scene.Scene;
 import javafx.stage.Stage;
@@ -36,6 +37,11 @@ public class MainApp extends Application {
             }
         });
 
+        // Nobody sees the main window before logging in (requirement 2).
+        if (!controller.login()) {
+            Platform.exit();
+            return;
+        }
         stage.setTitle("Pet Registry");
         stage.setScene(scene);
         stage.show();
@@ -44,7 +50,7 @@ public class MainApp extends Application {
     /** JavaFX calls this once when the app closes (Išeiti, the window's X). Never leave a connection open. */
     @Override
     public void stop() {
-        DatabaseManager.disconnect();
+        JpaManager.disconnect();
     }
 
     /** The most useful text of an error: the first readable message in the cause chain wins, else the deepest. */

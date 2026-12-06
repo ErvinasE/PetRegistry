@@ -26,17 +26,27 @@ public class ReservationService {
 
     private final ReviewService reviewService = new ReviewService();
 
+    /** A manager sees only the reservations of the services of his own company. */
     public List<Reservation> findAll() {
-        return Repositories.reservations().findAll();
+        return limitToOwn(Repositories.reservations().findAll());
     }
 
     public List<Reservation> search(ReservationStatus status, Integer ownerId, LocalDate from, LocalDate to,
                                     String text, BigDecimal minPrice, BigDecimal maxPrice) {
-        return Repositories.reservations().search(status, ownerId, from, to, text, minPrice, maxPrice);
+        return limitToOwn(Repositories.reservations().search(status, ownerId, from, to, text, minPrice, maxPrice));
+    }
+
+    private static List<Reservation> limitToOwn(List<Reservation> reservations) {
+        Integer own = CurrentUser.scopeCompanyId();
+        return own == null ? reservations : reservations.stream()
+                .filter(r -> r.getService() != null && r.getService().getCompany() != null
+                        && r.getService().getCompany().getId() == own)
+                .toList();
     }
 
     /** end = start + service duration. The price is COPIED from the service, so later price changes don't rewrite old bookings. */
     public Reservation create(Reservation reservation) {
+        requireOwnCompany(reservation);
         validate(reservation);
         reservation.setEnd(endOf(reservation));
         reservation.setPrice(reservation.getService().getPrice());
@@ -45,6 +55,7 @@ public class ReservationService {
 
     /** The end time follows the start. The price stays as it was when booked. */
     public void update(Reservation reservation) {
+        requireOwnCompany(reservation);
         validate(reservation);
         reservation.setEnd(endOf(reservation));
         Repositories.reservations().update(reservation);
@@ -52,6 +63,12 @@ public class ReservationService {
 
     /** Rule: delete its reviews, then the reservation, then refresh the averages those reviews affected. */
     public void delete(Reservation reservation) {
+        requireOwnCompany(reservation);
+        // The photo FILES lie on the REST server disk. Deleting the row here would leave them there forever.
+        if (Repositories.isDatabase() && !Repositories.reports().photos(reservation.getId()).isEmpty()) {
+            throw new BusinessRuleException("Rezervacijos pašalinti negalima: prie jos pridėtos nuotraukos "
+                    + "(šalinkite per REST API, jis ištrina ir failus)");
+        }
         List<Review> reviews = Repositories.reviews().findByReservation(reservation.getId());
         Set<Rateable> targets = new HashSet<>();
         // One transaction: the reviews and the reservation go together, or nothing is deleted.
@@ -68,6 +85,7 @@ public class ReservationService {
 
     /** The "Keisti būseną" button. The model checks the transition table; we turn its IllegalStateException into a rule message. */
     public void changeStatus(Reservation reservation, ReservationStatus target) {
+        requireOwnCompany(reservation);
         try {
             switch (target) {
                 case CONFIRMED -> reservation.confirm();
@@ -80,7 +98,19 @@ public class ReservationService {
         } catch (IllegalStateException e) {
             throw new BusinessRuleException(e.getMessage());
         }
+        // The same as the REST API: the real start and end of the visit are the moments the status changed.
+        if (target == ReservationStatus.IN_PROGRESS && reservation.getActualStart() == null) {
+            reservation.setActualStart(LocalDateTime.now());
+        } else if (target == ReservationStatus.COMPLETED) {
+            reservation.setActualEnd(LocalDateTime.now());
+        }
         Repositories.reservations().update(reservation);
+    }
+
+    private static void requireOwnCompany(Reservation reservation) {
+        if (reservation.getService() != null) {
+            CurrentUser.requireCompany(reservation.getService().getCompany());
+        }
     }
 
     private static LocalDateTime endOf(Reservation reservation) {

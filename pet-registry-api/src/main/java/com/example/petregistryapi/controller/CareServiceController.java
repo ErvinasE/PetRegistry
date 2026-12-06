@@ -10,6 +10,10 @@ import com.example.petregistryapi.entity.ServiceType;
 import com.example.petregistryapi.entity.Species;
 import com.example.petregistryapi.security.AuthUser;
 import com.example.petregistryapi.service.CatalogService;
+import com.example.petregistryapi.service.ServiceFilter;
+import org.springframework.format.annotation.DateTimeFormat;
+import java.time.LocalDate;
+import java.time.LocalTime;
 import jakarta.validation.Valid;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.DeleteMapping;
@@ -37,7 +41,9 @@ public class CareServiceController {
         this.catalogService = catalogService;
     }
 
-    // All filters of the desktop Services tab (type ... status) plus species, size, city for the app.
+    // All filters of the desktop Services tab (type ... status) plus species, size, city for the app, and:
+    //   minRating (provider rating), date + time (a free time), lat + lng + maxDistanceKm (distance),
+    //   sort = title | price | distance | rating | popularity, dir = asc | desc.
     // An owner or a caretaker gets only the services that can be booked now.
     @GetMapping
     public List<ServiceResponse> list(AuthUser actor,
@@ -52,9 +58,18 @@ public class CareServiceController {
                                       @RequestParam(required = false) ServiceStatus status,
                                       @RequestParam(required = false) Species species,
                                       @RequestParam(required = false) PetSize size,
-                                      @RequestParam(required = false) String city) {
-        return catalogService.search(actor, type, companyId, minPrice, maxPrice, title, minDuration, maxDuration,
-                location, status, species, size, city);
+                                      @RequestParam(required = false) String city,
+                                      @RequestParam(required = false) Double minRating,
+                                      @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate date,
+                                      @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.TIME) LocalTime time,
+                                      @RequestParam(required = false) Double lat,
+                                      @RequestParam(required = false) Double lng,
+                                      @RequestParam(required = false) Double maxDistanceKm,
+                                      @RequestParam(required = false) String sort,
+                                      @RequestParam(required = false) String dir) {
+        return catalogService.search(actor, new ServiceFilter(type, companyId, minPrice, maxPrice, title, minDuration,
+                maxDuration, location, status, species, size, city, minRating, date, time, lat, lng, maxDistanceKm,
+                sort, dir));
     }
 
     @GetMapping("/{id}")

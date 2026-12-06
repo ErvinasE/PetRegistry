@@ -1,7 +1,7 @@
 package com.example.petregistry.controller;
 
 import com.example.petregistry.db.DataAccessException;
-import com.example.petregistry.db.DatabaseManager;
+import com.example.petregistry.db.JpaManager;
 import com.example.petregistry.util.Dialogs;
 import javafx.event.ActionEvent;
 import javafx.geometry.Insets;
@@ -63,7 +63,7 @@ final class ConnectDialog {
         Node connectButton = dialog.getDialogPane().lookupButton(connect);
         connectButton.addEventFilter(ActionEvent.ACTION, event -> {
             try {
-                DatabaseManager.connect(urlField.getText().trim(), userField.getText().trim(), passwordField.getText());
+                JpaManager.connect(urlField.getText().trim(), userField.getText().trim(), passwordField.getText());
             } catch (DataAccessException e) {
                 Dialogs.error(dialog.getDialogPane().getScene().getWindow(), "Prisijungti nepavyko", e.getMessage());
                 event.consume();

@@ -24,6 +24,29 @@ public interface ReservationRepository extends JpaRepository<Reservation, Intege
     // property path: reservation.service.company.id
     long countByServiceCompanyId(Integer companyId);
 
+    // How many ACTIVE reservations of this caretaker overlap [start, end). ignoreId = a reservation being edited.
+    @Query("""
+           SELECT COUNT(r) FROM Reservation r
+           WHERE r.caretaker.id = :caretakerId AND r.status IN :active
+             AND r.start < :end AND r.end > :start
+             AND (:ignoreId IS NULL OR r.id <> :ignoreId)""")
+    long countOverlapping(@Param("caretakerId") Integer caretakerId,
+                          @Param("active") java.util.Collection<ReservationStatus> active,
+                          @Param("start") LocalDateTime start, @Param("end") LocalDateTime end,
+                          @Param("ignoreId") Integer ignoreId);
+
+    // The reservations of a caretaker that touch [start, end) (for the day view of the calendar)
+    List<Reservation> findByCaretakerIdAndStartLessThanAndEndGreaterThanOrderByStart(
+            Integer caretakerId, LocalDateTime end, LocalDateTime start);
+
+    // "Popularity" of a service = how many bookings it got (cancelled and rejected ones do not count)
+    @Query("""
+           SELECT COUNT(r) FROM Reservation r
+           WHERE r.service.id = :serviceId
+             AND r.status NOT IN (com.example.petregistryapi.entity.ReservationStatus.CANCELLED,
+                                  com.example.petregistryapi.entity.ReservationStatus.REJECTED)""")
+    long popularity(@Param("serviceId") Integer serviceId);
+
     // Every filter of the desktop Reservations tab. A null parameter means "don't filter".
     // caretakerId / companyId are the limits of a caretaker / a company manager.
     // "to" is exclusive: the service passes the start of the next day.

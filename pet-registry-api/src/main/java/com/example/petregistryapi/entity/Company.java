@@ -23,6 +23,8 @@ public class Company {
     private String city;
     private String address;
     private boolean active;
+    private Double latitude;      // optional, for the distance search
+    private Double longitude;
 
     // The other side of Caretaker.company. No new column: used only for reading.
     @OneToMany(mappedBy = "company")
@@ -38,6 +40,8 @@ public class Company {
     public String getCity() { return city; }
     public String getAddress() { return address; }
     public boolean isActive() { return active; }
+    public Double getLatitude() { return latitude; }
+    public Double getLongitude() { return longitude; }
     public List<Caretaker> getCaretakers() { return caretakers; }
     public List<CareService> getServices() { return services; }
 
@@ -46,4 +50,6 @@ public class Company {
     public void setCity(String city) { this.city = city; }
     public void setAddress(String address) { this.address = address; }
     public void setActive(boolean active) { this.active = active; }
+    public void setLatitude(Double latitude) { this.latitude = latitude; }
+    public void setLongitude(Double longitude) { this.longitude = longitude; }
 }

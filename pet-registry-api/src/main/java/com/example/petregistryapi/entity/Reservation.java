@@ -37,6 +37,13 @@ public class Reservation {
     private BigDecimal price;
     private LocalDateTime createdAt;
 
+    // The caretaker's report of the visit
+    private LocalDateTime actualStart;
+    private LocalDateTime actualEnd;
+    private String actionsDescription;
+    private Boolean fed;
+    private BigDecimal walkDistanceKm;
+
     @PrePersist
     void onCreate() {
         createdAt = LocalDateTime.now();
@@ -52,6 +59,11 @@ public class Reservation {
     public ReservationStatus getStatus() { return status; }
     public BigDecimal getPrice() { return price; }
     public LocalDateTime getCreatedAt() { return createdAt; }
+    public LocalDateTime getActualStart() { return actualStart; }
+    public LocalDateTime getActualEnd() { return actualEnd; }
+    public String getActionsDescription() { return actionsDescription; }
+    public Boolean getFed() { return fed; }
+    public BigDecimal getWalkDistanceKm() { return walkDistanceKm; }
 
     public void setOwner(PetOwner owner) { this.owner = owner; }
     public void setPet(Pet pet) { this.pet = pet; }
@@ -61,4 +73,9 @@ public class Reservation {
     public void setEnd(LocalDateTime end) { this.end = end; }
     public void setStatus(ReservationStatus status) { this.status = status; }
     public void setPrice(BigDecimal price) { this.price = price; }
+    public void setActualStart(LocalDateTime actualStart) { this.actualStart = actualStart; }
+    public void setActualEnd(LocalDateTime actualEnd) { this.actualEnd = actualEnd; }
+    public void setActionsDescription(String actionsDescription) { this.actionsDescription = actionsDescription; }
+    public void setFed(Boolean fed) { this.fed = fed; }
+    public void setWalkDistanceKm(BigDecimal walkDistanceKm) { this.walkDistanceKm = walkDistanceKm; }
 }

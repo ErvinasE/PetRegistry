@@ -74,9 +74,9 @@
             <padding>
                 <Insets bottom="8.0" left="8.0" right="8.0" top="8.0"/>
             </padding>
-            <Button onAction="#onNew" text="Nauja"/>
+            <Button fx:id="newButton" onAction="#onNew" text="Nauja"/>
             <Button onAction="#onEdit" text="Redaguoti"/>
-            <Button onAction="#onDelete" text="Šalinti"/>
+            <Button fx:id="deleteButton" onAction="#onDelete" text="Šalinti"/>
         </HBox>
     </bottom>
 </BorderPane>
