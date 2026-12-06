@@ -1,0 +1,68 @@
+<resources>
+    <!-- search -->
+    <string name="services_title">Paslaugos</string>
+    <string name="services_empty">Pagal šiuos filtrus paslaugų nerasta.</string>
+    <string name="search_title_hint">Ieškoti pagal pavadinimą</string>
+    <string name="search_filters">Filtrai</string>
+    <string name="search_filters_n">Filtrai (%1$d)</string>
+    <string name="search_sort">Rikiuoti pagal</string>
+    <string name="search_asc">↑ Didėjimo</string>
+    <string name="search_desc">↓ Mažėjimo</string>
+    <string name="sort_title">Pavadinimas</string>
+    <string name="sort_price">Kaina</string>
+    <string name="sort_distance">Atstumas</string>
+    <string name="sort_rating">Įvertinimas</string>
+    <string name="sort_popularity">Populiarumas</string>
+
+    <string name="filter_type">Paslaugos rūšis</string>
+    <string name="filter_city">Miestas</string>
+    <string name="filter_species">Gyvūno rūšis</string>
+    <string name="filter_size">Gyvūno dydis</string>
+    <string name="filter_location">Kur teikiama</string>
+    <string name="filter_min_price">Kaina nuo (€)</string>
+    <string name="filter_max_price">Kaina iki (€)</string>
+    <string name="filter_min_duration">Trukmė nuo (min.)</string>
+    <string name="filter_max_duration">Trukmė iki (min.)</string>
+    <string name="filter_min_rating">Teikėjo įvertinimas</string>
+    <string name="filter_free_time">Laisvas laikas (data ir, jei reikia, valanda):</string>
+    <string name="filter_pick_date">Data</string>
+    <string name="filter_pick_time">Valanda</string>
+    <string name="filter_use_location">Arčiausiai manęs (naudoti įrenginio vietą)</string>
+    <string name="filter_max_distance">Didžiausias atstumas (km)</string>
+    <string name="filter_apply">Taikyti</string>
+    <string name="filter_clear_all">Išvalyti</string>
+    <string name="location_off">Vieta nenaudojama.</string>
+    <string name="location_set">Vieta nustatyta: %1$.4f, %2$.4f</string>
+    <string name="location_denied">Be leidimo naudoti vietą atstumo paieška neveikia.</string>
+    <string name="location_unknown">Nepavyko nustatyti įrenginio vietos. Patikrinkite, ar vieta įjungta.</string>
+
+    <!-- detail -->
+    <string name="service_details">Paslauga</string>
+    <string name="service_company">Teikėjas: %1$s</string>
+    <string name="service_open_company">Įmonės profilis, atsiliepimai ir komentarai</string>
+    <string name="service_info_line">%1$s · %2$s · %3$s</string>
+    <string name="service_allowed">Tinka: %1$s</string>
+    <string name="service_sizes">Dydžiai: %1$s</string>
+    <string name="service_caretakers">Prižiūrėtojai</string>
+    <string name="service_no_caretakers">Šiai paslaugai prižiūrėtojų nėra.</string>
+    <string name="service_book">Rezervuoti</string>
+    <string name="service_unavailable">Šios paslaugos dabar rezervuoti negalima.</string>
+    <string name="caretaker_row_meta">%1$s · patirtis: %2$d m.</string>
+
+    <!-- booking -->
+    <string name="book_title">Rezervacija</string>
+    <string name="book_edit_title">Keisti rezervaciją</string>
+    <string name="book_pet">Gyvūnas</string>
+    <string name="book_caretaker">Prižiūrėtojas</string>
+    <string name="book_date">Diena</string>
+    <string name="book_pick_date">Pasirinkti dieną</string>
+    <string name="book_times">Laisvi laikai</string>
+    <string name="book_no_slots">Šią dieną laisvų laikų nėra.</string>
+    <string name="book_pick_slot">Pasirinkite laisvą laiką.</string>
+    <string name="book_pick_pet">Pasirinkite gyvūną.</string>
+    <string name="book_no_pets">Neturite šiai paslaugai tinkamo gyvūno. Pridėkite jį skiltyje „Augintiniai“.</string>
+    <string name="book_button">Rezervuoti</string>
+    <string name="book_done">Rezervacija sukurta</string>
+    <string name="book_changed">Rezervacija pakeista</string>
+    <string name="book_summary">%1$s · %2$s · %3$s</string>
+</resources>

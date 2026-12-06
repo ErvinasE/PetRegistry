@@ -1,0 +1,22 @@
+<resources>
+    <string name="cal_title">Mano kalendorius</string>
+    <string name="cal_work_hours">Darbo dienos ir valandos</string>
+    <string name="cal_default_note">Dar nieko neišsaugota, todėl galioja numatytasis laikas 08:00–20:00 kiekvieną dieną.</string>
+    <string name="cal_save_hours">Išsaugoti darbo laiką</string>
+    <string name="cal_breaks">Pertraukos</string>
+    <string name="cal_no_breaks">Pertraukų nėra.</string>
+    <string name="cal_add_break">Pridėti pertrauką</string>
+    <string name="cal_capacity">Gyvūnų vienu metu</string>
+    <string name="cal_capacity_hint">Kiek gyvūnų galite prižiūrėti tuo pačiu metu.</string>
+    <string name="cal_time_off">Atostogos ir nedarbo laikas</string>
+    <string name="cal_no_time_off">Atostogų nėra.</string>
+    <string name="cal_add_time_off">Pridėti atostogas</string>
+    <string name="cal_note">Pastaba</string>
+    <string name="cal_note_hint">Pastaba (nebūtina)</string>
+    <string name="cal_day_view">Dienos vaizdas</string>
+    <string name="cal_pick_day">Pasirinkti dieną</string>
+    <string name="cal_day_hours">Darbo laikas:</string>
+    <string name="cal_day_off">nedirbate</string>
+    <string name="cal_day_breaks">Pertraukos:</string>
+    <string name="cal_day_bookings">Rezervacijų: %1$d</string>
+</resources>

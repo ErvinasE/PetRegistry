@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="black">#FF000000</color>
+    <color name="white">#FFFFFFFF</color>
+
+    <color name="brand">#2E7D6B</color>
+    <color name="brand_dark">#1F5A4C</color>
+    <color name="unread">#D32F2F</color>
+    <color name="bubble_mine">#DCEFE9</color>
+    <color name="bubble_other">#ECECEC</color>
+    <color name="bubble_unread">#FFF3C4</color>
+
+    <!-- reservation status chips -->
+    <color name="status_pending">#E08A00</color>
+    <color name="status_confirmed">#1E6FC8</color>
+    <color name="status_in_progress">#8E24AA</color>
+    <color name="status_completed">#2E7D32</color>
+    <color name="status_cancelled">#6B6B6B</color>
+    <color name="status_rejected">#C62828</color>
+</resources>

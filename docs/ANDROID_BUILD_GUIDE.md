@@ -6,6 +6,10 @@ Written 2026-12-06, after the REST API got login, roles and all desktop capabili
 **Updated 2026-12-06 (later the same day): ALL backend and desktop work in part 4 (R1–R6, D1–D3) is now DONE and tested.
 Only the Android app itself is left.** Items that are finished are marked ✅ below.
 
+**Update 2026-12-07: the Android app is DONE** (all slices, Java, Lithuanian UI, emulator). 34 unit tests and 70 Espresso tests pass
+on a clean test database. How to build, run and test it: `docs/ANDROID_README.md`. Contract finding: the server allows ONE
+review per author per reservation (not one per target).
+
 Before you do anything:
 
 1. Read `CLAUDE.md` in the repo root. **It still applies.** The user is a student who wants to learn: small steps,
@@ -41,19 +45,19 @@ Legend (updated: every REST and Desktop cell is now ✅, only the Android column
 
 | # | Requirement (points) | REST | Desktop | Android | What is missing |
 | --- | --- | --- | --- | --- | --- |
-| 1 | Parts of the system (0.5) | ✅ Hibernate/JPA | ✅ Hibernate/JPA (D1 done) | ❌ | Android app itself |
-| 2 | Login with username + password, BCrypt hash (0.25) | ✅ | ✅ login window (D2 done) | ❌ | Android login screen |
-| 3 | Everybody sees only what their role needs (0.25) | ✅ contact data hidden (R1 done) | ✅ manager sees only own company (D2 done) | ❌ | Android: show only what the answers contain |
+| 1 | Parts of the system (0.5) | ✅ Hibernate/JPA | ✅ Hibernate/JPA (D1 done) | ✅ (tested on emulator)| done: see docs/ANDROID_README.md |
+| 2 | Login with username + password, BCrypt hash (0.25) | ✅ | ✅ login window (D2 done) | ✅ (tested on emulator)| done: see docs/ANDROID_README.md |
+| 3 | Everybody sees only what their role needs (0.25) | ✅ contact data hidden (R1 done) | ✅ manager sees only own company (D2 done) | ✅ (tested on emulator)| done: see docs/ANDROID_README.md |
 | 4 | Four user types (0.5) | ✅ | ✅ | owner + caretaker only | Android shows only PET_OWNER and CARETAKER |
 | 5 | Admin sees and manages everything, full CRUD (0.5) | ✅ | ✅ (new tables: admin reads/deletes messages, moderates comments) | — | — |
-| 6 | Service search and filters + sorting (1) | ✅ (R2 done) | n/a | ❌ | Android search screen |
+| 6 | Service search and filters + sorting (1) | ✅ (R2 done) | n/a | ✅ (tested on emulator)| done: see docs/ANDROID_README.md |
 | 7 | Manager: create/edit service, price, animals, caretakers, **working time**, pause, **history** (1) | ✅ | ✅ (Kalendorius tab) | n/a | — |
-| 8 | **Calendar** with free times, work days/hours, breaks, vacations, capacity (1) | ✅ (R3 done) | ✅ editor (D3 done) | ❌ | Android calendar + free times |
-| 9 | Reservation statuses and changes (0.25) | ✅ | ✅ | ❌ | Android buttons per role |
-| 10 | **Messages** on a reservation, unread highlighted (1) | ✅ (R4 done) | ✅ manager chat (D3 done) | ❌ | Android chat |
-| 11 | **Doing the service**: start/end, actions, photos, distance, fed, incident (0.5) | ✅ (R5 done, incl. photo upload) | ✅ read-only report view (D3 done) | ❌ | Android caretaker form + camera |
-| 12 | Reviews after a completed reservation, 1–5, one per person, averages (0.5) | ✅ | ✅ | ❌ | Android screens only |
-| 13 | **Public comments** on a provider profile, replies without depth limit (1) | ✅ (R6 done) | ✅ admin moderation tab (D3 done) | ❌ | Android comment tree |
+| 8 | **Calendar** with free times, work days/hours, breaks, vacations, capacity (1) | ✅ (R3 done) | ✅ editor (D3 done) | ✅ (tested on emulator)| done: see docs/ANDROID_README.md |
+| 9 | Reservation statuses and changes (0.25) | ✅ | ✅ | ✅ (tested on emulator)| done: see docs/ANDROID_README.md |
+| 10 | **Messages** on a reservation, unread highlighted (1) | ✅ (R4 done) | ✅ manager chat (D3 done) | ✅ (tested on emulator)| done: see docs/ANDROID_README.md |
+| 11 | **Doing the service**: start/end, actions, photos, distance, fed, incident (0.5) | ✅ (R5 done, incl. photo upload) | ✅ read-only report view (D3 done) | ✅ (tested on emulator)| done: see docs/ANDROID_README.md |
+| 12 | Reviews after a completed reservation, 1–5, one per person, averages (0.5) | ✅ | ✅ | ✅ (tested on emulator)| done: see docs/ANDROID_README.md |
+| 13 | **Public comments** on a provider profile, replies without depth limit (1) | ✅ (R6 done) | ✅ admin moderation tab (D3 done) | ✅ (tested on emulator)| done: see docs/ANDROID_README.md |
 
 **Order of value for the Android app** (points × how much it needs new backend): search (1), booking and statuses
 (core), reviews (0.5, backend ready), then messages (1), calendar (1), comments (1), service execution (0.5).

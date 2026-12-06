@@ -1,0 +1,15 @@
+<resources xmlns:tools="http://schemas.android.com/tools">
+    <!-- Base application theme: Material 3, light, with our green as the main colour. -->
+    <style name="Base.Theme.PetRegistry" parent="Theme.Material3.Light.NoActionBar">
+        <item name="colorPrimary">@color/brand</item>
+        <item name="colorOnPrimary">@color/white</item>
+        <item name="colorPrimaryContainer">@color/bubble_mine</item>
+        <item name="colorOnPrimaryContainer">@color/brand_dark</item>
+        <item name="android:statusBarColor">@android:color/transparent</item>
+    </style>
+
+    <style name="Theme.PetRegistry" parent="Base.Theme.PetRegistry" />
+
+    <style name="Text.Title" parent="TextAppearance.Material3.TitleMedium" />
+    <style name="Text.Hint" parent="TextAppearance.Material3.BodySmall" />
+</resources>

@@ -1,0 +1,33 @@
+<resources>
+    <!-- provider profile -->
+    <string name="pp_title">Profilis</string>
+    <string name="pp_reviews">Atsiliepimai</string>
+    <string name="pp_no_reviews">Atsiliepimų dar nėra.</string>
+    <string name="pp_comments">Viešieji komentarai</string>
+    <string name="pp_no_comments">Komentarų dar nėra. Būkite pirmas!</string>
+    <string name="pp_experience">Patirtis: %1$d m.</string>
+    <string name="pp_company">Įmonė: %1$s</string>
+    <string name="pp_independent">Nepriklausomas prižiūrėtojas</string>
+    <string name="pp_company_info">%1$s, %2$s\nPaslaugų: %3$d · Prižiūrėtojų: %4$d</string>
+    <string name="pp_owner_info">Atsiliepimai, kuriuos apie šeimininką paliko prižiūrėtojai.</string>
+
+    <string name="cm_write">Rašyti komentarą</string>
+    <string name="cm_reply">Atsakyti</string>
+    <string name="cm_hint">Jūsų komentaras</string>
+    <string name="cm_reply_hint">Jūsų atsakymas</string>
+    <string name="cm_sent">Komentaras paskelbtas</string>
+    <string name="cm_removed_author">Pašalinta</string>
+    <string name="cm_removed">[Šį komentarą pašalino administratorius]</string>
+
+    <!-- own profile -->
+    <string name="profile_title">Mano profilis</string>
+    <string name="profile_role">Rolė: %1$s</string>
+    <string name="profile_rating">Mano įvertinimas: %1$s</string>
+    <string name="profile_bio">Apie mane</string>
+    <string name="profile_experience">Patirtis (metai)</string>
+    <string name="profile_edit_hint">Pakeiskite duomenis ir paspauskite „Išsaugoti“.</string>
+    <string name="profile_saved">Profilis išsaugotas</string>
+    <string name="profile_public">Mano atsiliepimai ir komentarai</string>
+    <string name="profile_logout">Atsijungti</string>
+    <string name="profile_server">Serveris: %1$s</string>
+</resources>

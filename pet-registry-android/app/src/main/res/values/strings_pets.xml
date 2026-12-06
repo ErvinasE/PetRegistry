@@ -1,0 +1,16 @@
+<resources>
+    <string name="pets_title">Mano augintiniai</string>
+    <string name="pets_empty">Dar nėra augintinių.\nSpauskite + ir pridėkite pirmąjį.</string>
+    <string name="pet_born">Gimė %1$s</string>
+    <string name="pet_new">Naujas augintinis</string>
+    <string name="pet_edit">Augintinio duomenys</string>
+    <string name="pet_name">Vardas</string>
+    <string name="pet_species">Rūšis</string>
+    <string name="pet_size">Dydis</string>
+    <string name="pet_weight">Svoris (kg)</string>
+    <string name="pet_birth">Gimimo data (nebūtina)</string>
+    <string name="pet_birth_pick">Pasirinkti datą</string>
+    <string name="pet_notes">Pastabos</string>
+    <string name="clear">Išvalyti</string>
+    <string name="error_number">Įveskite skaičių</string>
+</resources>
