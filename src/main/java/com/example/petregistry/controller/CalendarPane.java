@@ -81,13 +81,6 @@ public class CalendarPane extends BorderPane {
 
     /** MainController calls it every time the tab is opened. */
     public void refresh() {
-        boolean database = Repositories.isDatabase();
-        content.setDisable(!database);
-        notice.setText(database ? "" : "Kalendorius veikia tik prisijungus prie duomenų bazės "
-                + "(meniu Duomenų bazė → Prisijungti…): darbo laikas laikomas MySQL lentelėse.");
-        if (!database) {
-            return;
-        }
         Caretaker selected = caretakerBox.getValue();
         caretakerBox.getItems().setAll(calendar.caretakers());
         caretakerBox.setValue(selected != null && caretakerBox.getItems().contains(selected) ? selected : null);
@@ -193,7 +186,7 @@ public class CalendarPane extends BorderPane {
         hours.clear();
         breaks.clear();
         timeOffTable.getItems().clear();
-        if (caretaker == null || !Repositories.isDatabase()) {
+        if (caretaker == null) {
             return;
         }
         hours.setAll(calendar.workHours(caretaker));
@@ -205,7 +198,7 @@ public class CalendarPane extends BorderPane {
     private void loadCompanyOff() {
         Company company = companyBox.getValue();
         companyOffTable.getItems().clear();
-        if (company != null && Repositories.isDatabase()) {
+        if (company != null) {
             companyOffTable.getItems().setAll(calendar.companyTimeOff(company));
         }
     }

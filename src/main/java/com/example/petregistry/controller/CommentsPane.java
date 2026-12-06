@@ -56,13 +56,7 @@ public class CommentsPane extends BorderPane {
 
     /** MainController calls it every time the tab is opened. */
     public void refresh() {
-        boolean database = Repositories.isDatabase();
-        buttons.setDisable(!database);
-        table.getItems().clear();
-        notice.setText(database ? "" : "Komentarai veikia tik prisijungus prie duomenų bazės (meniu Duomenų bazė → Prisijungti…).");
-        if (database) {
-            table.getItems().setAll(moderation.findAll());
-        }
+        table.getItems().setAll(moderation.findAll());
     }
 
     private void act(String question, java.util.function.Consumer<ProviderComment> action, boolean askAlways) {

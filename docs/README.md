@@ -4,7 +4,7 @@ A desktop app for a pet-care service registry: users (4 roles), companies, servi
 Course project for *Programavimo technologijos* (VILNIUS TECH).
 
 - **Java 21**, **JavaFX 21** (FXML, made with Scene Builder), **Maven** (wrapper included)
-- **LAB1:** class diagram + JavaFX GUI with CRUD for every class (data in memory)
+- **LAB1:** class diagram + JavaFX GUI with CRUD for every class
 - **LAB2:** the same GUI on a **MySQL / MariaDB** database (XAMPP). The desktop app and the REST API both use **Hibernate / JPA**
 
 ## Run it
@@ -19,27 +19,26 @@ Or in IntelliJ IDEA: open the folder as a Maven project and run `com.example.pet
 There is no `module-info.java` any more (Hibernate runs on the classpath), so always start with `Launcher` or `mvnw javafx:run`.
 
 **Login:** the program asks for a login first. Only an **administrator** and a **company manager** may use the desktop app.
-In memory mode: `admin` / `admin123`, or `rasa` / `Slaptazodis1` (manager of Letenėlė). A manager sees only the services,
+Logins: `admin` / `admin123`, or `rasa` / `Slaptazodis1` (manager of Letenėlė); all accounts are in `demo-accounts.txt`. A manager sees only the services,
 caretakers and reservations of his own company, and has no Vartotojai, Gyvūnai or Komentarai tabs.
-The login window has a **Duomenų bazė…** button, because the users of the database are different from the memory users.
+The menu **Duomenų bazė → Pakeisti duomenų bazę…** connects to another database and asks for the login again.
 
-**New tabs and buttons** (they need the database, memory mode shows a hint): **Kalendorius** (work hours, breaks, vacations,
+**New tabs and buttons:** **Kalendorius** (work hours, breaks, vacations,
 how many animals at once, company days off), **Komentarai** (admin: hide or delete public comments), and on Rezervacijos the
 buttons **Žinutės** (chat) and **Ataskaita** (what the caretaker wrote, read only).
 
-The app starts with **demo data in memory**, so every tab works right away, without a database.
+**There is no memory mode any more.** All data lives in MySQL. The first window asks for the database address
+(defaults for XAMPP: `jdbc:mysql://localhost:3306/pet_registry`, user `root`, empty password). The program does not start without a connection.
 
-## Connect to the database (LAB2)
+## Prepare the database (before the first start)
 
 1. Start **XAMPP** → MySQL **Start**.
 2. Import [`schema.sql`](schema.sql): phpMyAdmin (`http://localhost/phpmyadmin`) → **Import** → choose the file → **Go**.
    Or from the command line: `C:\xampp\mysql\bin\mysql.exe -u root < docs\schema.sql`.
-   It creates the database `pet_registry` with all tables **and the same demo data** as the memory mode.
+   It creates the database `pet_registry` with all tables **and the demo data** (users, companies, services, pets, reservations, reviews).
    (Careful: it deletes an existing `pet_registry` database first.)
 **An old `pet_registry` database must be imported again**: the schema has new tables and columns (calendar, messages, report, comments).
-3. In the app: **Duomenų bazė → Prisijungti…** (or the button in the login window). The defaults fit XAMPP:
-   URL `jdbc:mysql://localhost:3306/pet_registry`, user `root`, empty password.
-   The status bar shows "Prisijungta prie DB". **Atsijungti** goes back to memory.
+3. Start the app and press **Prisijungti** in the first window (the defaults fit XAMPP). The status bar shows "Prisijungta prie DB".
 
 Everything you change while connected is saved in MySQL and is still there after restarting the app.
 
@@ -157,14 +156,13 @@ The business rules are the same as in the desktop app (delete rules, status step
 ## Project structure
 
 ```
-controller (JavaFX)  →  service (rules, validation)  →  repo interface  ←  repo.memory (LAB1)
-                                                                       ←  repo.jpa    (LAB2)  →  db.JpaManager (Hibernate)
+controller (JavaFX)  →  service (rules, validation)  →  repo interface  ←  repo.jpa  →  db.JpaManager (Hibernate)
 ```
 
 | Package | What is in it |
 | --- | --- |
 | `model` | The classes from the diagram (`lab1-classes.puml`) |
-| `repo`, `repo.memory`, `repo.jpa` | Storage interfaces and their two implementations (memory and Hibernate). `Repositories` decides which one is in use |
+| `repo`, `repo.jpa` | Storage interfaces and their Hibernate implementations.  |
 | `service` | All rules: validation (all errors at once), delete rules, status transitions, transactions |
 | `controller` + `resources/.../view/*.fxml` | Tabs, forms and dialogs |
 | `db` | `JpaManager` (the Hibernate SessionFactory, sessions and transactions) and readable database errors |

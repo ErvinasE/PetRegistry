@@ -166,11 +166,11 @@ public class ReservationsTabController {
         refresh();
     }
 
-    /** Žinutės: the chat of the selected reservation (database only). */
+    /** Žinutės: the chat of the selected reservation . */
     @FXML
     private void onMessages() {
         Reservation reservation = selectedOrWarn();
-        if (reservation != null && databaseOrWarn()) {
+        if (reservation != null) {
             ChatDialog.show(window(), reservation);
         }
     }
@@ -179,19 +179,11 @@ public class ReservationsTabController {
     @FXML
     private void onReport() {
         Reservation reservation = selectedOrWarn();
-        if (reservation != null && databaseOrWarn()) {
+        if (reservation != null) {
             ReportDialog.show(window(), reservation);
         }
     }
 
-    private boolean databaseOrWarn() {
-        if (!com.example.petregistry.repo.Repositories.isDatabase()) {
-            Dialogs.info(window(), "Reikia duomenų bazės",
-                    "Žinutės ir ataskaitos laikomos duomenų bazėje. Prisijunkite: meniu Duomenų bazė → Prisijungti…");
-            return false;
-        }
-        return true;
-    }
 
     /** Keisti būseną: offers only the moves the transition table allows. */
     @FXML

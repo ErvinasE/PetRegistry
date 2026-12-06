@@ -33,8 +33,6 @@ public class MainController {
     @FXML private Tab petsTabItem;
     @FXML private Tab reservationsTabItem;
     @FXML private Label statusLabel;
-    @FXML private MenuItem connectItem;
-    @FXML private MenuItem disconnectItem;
 
     private final AuthService auth = new AuthService();
     // These two tabs are built in code (no FXML): see CalendarPane and CommentsPane.
@@ -42,7 +40,7 @@ public class MainController {
     private final CommentsPane commentsPane = new CommentsPane();
     private final Tab calendarTabItem = new Tab("Kalendorius", calendarPane);
     private final Tab commentsTabItem = new Tab("Komentarai", commentsPane);
-    private String storageText = "Duomenys atmintyje";
+    private String storageText = "Duomenų bazė";
 
     @FXML
     private void initialize() {
@@ -78,36 +76,18 @@ public class MainController {
 
     /**
      * Shows the login window until somebody logs in. MainApp calls it before the main window opens.
-     * "Atšaukti" while connected to the database goes back to memory data and asks again; in memory mode it ends the program.
      *
-     * @return true = logged in, false = the user gave up (the program should close)
+     * @return true = logged in, false = the user pressed "Atšaukti" (the program should close)
      */
     public boolean login() {
-        while (true) {
-            Optional<User> user = LoginDialog.show(window(), auth, this::chooseStorage, () -> storageText);
-            if (user.isPresent()) {
-                applyRole();
-                return true;
-            }
-            if (!Repositories.isDatabase()) {
-                return false;
-            }
-            switchToMemory();
+        Optional<User> user = LoginDialog.show(loginOwner(), auth);
+        if (user.isEmpty()) {
+            return false;
         }
+        applyRole();
+        return true;
     }
 
-    /** The "Duomenų bazė…" button of the login window: connect, or go back to memory data. */
-    private void chooseStorage() {
-        if (Repositories.isDatabase()) {
-            if (Dialogs.confirm(loginOwner(), "Duomenų šaltinis", "Grįžti prie duomenų atmintyje?")) {
-                switchToMemory();
-            }
-        } else {
-            connectToDatabase();
-        }
-    }
-
-    /** The users of a storage are different people, so after a switch the user must log in again. */
     private void loginAgain() {
         auth.logout();
         if (!login()) {
@@ -138,54 +118,26 @@ public class MainController {
         statusLabel.setText(storageText + "   |   " + user.getFullName() + " (" + user.getRole() + ")");
     }
 
-    // ----------------------------------------------------------------- storage
+    // ----------------------------------------------------------------- database
 
-    /** Duomenų bazė → Prisijungti…: connect, switch to the database, ask for the login again. */
+    /** Duomenų bazė → Pakeisti duomenų bazę…: connect to another database, then log in again (its users differ). */
     @FXML
-    private void onConnect() {
-        if (connectToDatabase()) {
-            loginAgain();
-        }
-    }
-
-    /** Duomenų bazė → Atsijungti: close the connection, go back to fresh in-memory data, ask for the login again. */
-    @FXML
-    private void onDisconnect() {
-        switchToMemory();
-        loginAgain();
-    }
-
-    /** @return true if the program now works with the database */
-    private boolean connectToDatabase() {
+    private void onChangeDatabase() {
         Optional<String> url = ConnectDialog.show(loginOwner());
         if (url.isEmpty()) {
-            return false;
+            return;     // cancelled: the old connection is still open
         }
         try {
             Repositories.useDatabase();
         } catch (DataAccessException e) {
-            switchToMemory();
-            Dialogs.error(loginOwner(), "Duomenų bazės klaida", e.getMessage()
-                    + "\nAr įkėlėte docs/schema.sql? Dirbama su duomenimis atmintyje.");
-            return false;
+            Dialogs.error(loginOwner(), "Duomenų bazės klaida", e.getMessage());
+            return;
         }
         storageText = "Prisijungta prie DB: " + url.get();
-        connectItem.setDisable(true);
-        disconnectItem.setDisable(false);
-        return true;
+        loginAgain();
     }
 
-    private void switchToMemory() {
-        CurrentUser.clear();
-        JpaManager.disconnect();
-        Repositories.useMemory();
-        new ReviewService().refreshAllAverages();
-        storageText = "Duomenys atmintyje";
-        connectItem.setDisable(false);
-        disconnectItem.setDisable(true);
-    }
-
-    /** After a login or a storage switch, every visible tab must reload: their tables still hold objects of the old data. */
+    /** After a login, every visible tab must reload: their tables still hold objects of the old data. */
     private void refreshAllTabs() {
         refreshIfShown(usersTabItem, usersTabController::refresh);
         refreshIfShown(companiesTabItem, companiesTabController::refresh);

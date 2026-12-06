@@ -1,6 +1,6 @@
 PET REGISTRY - DEMO ACCOUNTS
 ============================
-Demo data only (docs/schema.sql and the memory demo data). Do not use these passwords anywhere real.
+Demo data only (docs/schema.sql). Do not use these passwords anywhere real.
 
 Username   Role                        Password        Company / notes              Desktop app
 ---------  --------------------------  --------------  ---------------------------  -----------
@@ -17,7 +17,6 @@ greta      Pet owner                   Slaptazodis1    -                        
 Where they work
 - REST API (http://localhost:8080/api/auth/login): all accounts.
 - Desktop app login: only admin, rasa and mantas. Owners and caretakers are refused (they use the phone app).
-- The memory mode of the desktop app has the same accounts.
 
 Database (XAMPP MySQL)
 - User: root

@@ -5,23 +5,17 @@ import com.example.petregistry.repo.jpa.JpaCalendarRepository;
 import com.example.petregistry.repo.jpa.JpaCommentRepository;
 import com.example.petregistry.repo.jpa.JpaCompanyRepository;
 import com.example.petregistry.repo.jpa.JpaMessageRepository;
-import com.example.petregistry.repo.jpa.JpaReportRepository;
 import com.example.petregistry.repo.jpa.JpaPetRepository;
+import com.example.petregistry.repo.jpa.JpaReportRepository;
 import com.example.petregistry.repo.jpa.JpaReservationRepository;
 import com.example.petregistry.repo.jpa.JpaReviewRepository;
 import com.example.petregistry.repo.jpa.JpaServiceRepository;
 import com.example.petregistry.repo.jpa.JpaUserRepository;
-import com.example.petregistry.repo.memory.InMemoryCompanyRepository;
-import com.example.petregistry.repo.memory.InMemoryPetRepository;
-import com.example.petregistry.repo.memory.InMemoryReservationRepository;
-import com.example.petregistry.repo.memory.InMemoryReviewRepository;
-import com.example.petregistry.repo.memory.InMemoryServiceRepository;
-import com.example.petregistry.repo.memory.InMemoryUserRepository;
-import com.example.petregistry.repo.memory.SeedData;
 
 /**
- * The one place that decides which storage is in use (memory or database).
- * Services call Repositories.pets() etc. every time, so they follow a switch.
+ * The one place the services get their repositories from. All data lives in the database (Hibernate/JPA);
+ * the program does not start before the connection is made (see MainApp).
+ * Services call Repositories.pets() etc. every time, so they always use the current repository.
  */
 public final class Repositories {
 
@@ -31,34 +25,15 @@ public final class Repositories {
     private static PetRepository pets;
     private static ReservationRepository reservations;
     private static ReviewRepository reviews;
-    // Calendar, chat, report and comments exist only in the database (memory mode has no such data)
     private static CalendarRepository calendar;
     private static MessageRepository messages;
     private static ReportRepository reports;
     private static CommentRepository comments;
 
-    private static boolean database;
-
     private Repositories() {
     }
 
-    /** Fresh in-memory storage filled with seed data. Old in-memory data is thrown away. */
-    public static void useMemory() {
-        users = new InMemoryUserRepository();
-        companies = new InMemoryCompanyRepository();
-        services = new InMemoryServiceRepository();
-        pets = new InMemoryPetRepository();
-        reservations = new InMemoryReservationRepository();
-        reviews = new InMemoryReviewRepository();
-        SeedData.fill(users, companies, services, pets, reservations, reviews);
-        calendar = null;
-        messages = null;
-        reports = null;
-        comments = null;
-        database = false;
-    }
-
-    /** Switches to the database (Hibernate/JPA). Call after JpaManager.connect(). */
+    /** Creates the repositories. Call after JpaManager.connect(). */
     public static void useDatabase() {
         if (!JpaManager.isConnected()) {
             throw new IllegalStateException("Connect first: JpaManager.connect(...)");
@@ -73,20 +48,11 @@ public final class Repositories {
         messages = new JpaMessageRepository();
         reports = new JpaReportRepository();
         comments = new JpaCommentRepository();
-        database = true;
     }
 
-    public static boolean isDatabase() {
-        return database;
-    }
-
-    /** Runs several repository calls as one unit: all saved, or none. Database: SQL transaction; memory: just runs the work. */
+    /** Runs several repository calls as one unit: all saved, or none (a database transaction). */
     public static void inTransaction(Runnable work) {
-        if (database) {
-            JpaManager.inTransaction(work);
-        } else {
-            work.run();
-        }
+        JpaManager.inTransaction(work);
     }
 
     public static UserRepository users() {
@@ -114,32 +80,25 @@ public final class Repositories {
     }
 
     public static CalendarRepository calendar() {
-        return databaseOnly(calendar);
+        return ready(calendar);
     }
 
     public static MessageRepository messages() {
-        return databaseOnly(messages);
+        return ready(messages);
     }
 
     public static ReportRepository reports() {
-        return databaseOnly(reports);
+        return ready(reports);
     }
 
     public static CommentRepository comments() {
-        return databaseOnly(comments);
-    }
-
-    private static <R> R databaseOnly(R repository) {
-        if (repository == null) {
-            throw new IllegalStateException("Ši funkcija veikia tik prisijungus prie duomenų bazės (meniu Duomenų bazė → Prisijungti)");
-        }
-        return repository;
+        return ready(comments);
     }
 
     /** A clear error instead of a NullPointerException somewhere later. */
     private static <R> R ready(R repository) {
         if (repository == null) {
-            throw new IllegalStateException("Storage is not chosen yet: call Repositories.useMemory() first");
+            throw new IllegalStateException("Not connected to the database yet: call Repositories.useDatabase() first");
         }
         return repository;
     }

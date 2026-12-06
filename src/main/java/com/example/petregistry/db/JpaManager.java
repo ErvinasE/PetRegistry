@@ -47,9 +47,11 @@ public final class JpaManager {
     private JpaManager() {
     }
 
-    /** Opens the connection. On failure throws DataAccessException and the app stays in memory mode. */
+    /**
+     * Opens the connection. On failure throws DataAccessException and the old connection (if any) stays open.
+     * The old connection is closed only after the new one works.
+     */
     public static void connect(String url, String user, String password) {
-        disconnect();
         try {
             Configuration configuration = new Configuration()
                     .setProperty("jakarta.persistence.jdbc.url", url)
@@ -72,7 +74,11 @@ public final class JpaManager {
                 built.close();
                 throw e;
             }
+            SessionFactory old = factory;
             factory = built;
+            if (old != null) {
+                old.close();
+            }
         } catch (RuntimeException e) {
             throw new DataAccessException("Nepavyko prisijungti: " + rootMessage(e), e);
         }

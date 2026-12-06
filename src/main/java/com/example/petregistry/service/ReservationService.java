@@ -65,7 +65,7 @@ public class ReservationService {
     public void delete(Reservation reservation) {
         requireOwnCompany(reservation);
         // The photo FILES lie on the REST server disk. Deleting the row here would leave them there forever.
-        if (Repositories.isDatabase() && !Repositories.reports().photos(reservation.getId()).isEmpty()) {
+        if (!Repositories.reports().photos(reservation.getId()).isEmpty()) {
             throw new BusinessRuleException("Rezervacijos pašalinti negalima: prie jos pridėtos nuotraukos "
                     + "(šalinkite per REST API, jis ištrina ir failus)");
         }
