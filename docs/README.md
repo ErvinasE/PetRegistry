@@ -53,41 +53,83 @@ Or in IntelliJ IDEA: run `PetRegistryApiApplication`. It is ready when the log s
 Open `http://localhost:8080`.
 
 **Demo requests:** open [`api-demo.http`](../pet-registry-api/api-demo.http) in IntelliJ IDEA and run the requests
-from top to bottom (later requests use ids saved by earlier ones). The booking requests use dates in March 2027;
-`start` must be in the future.
+from top to bottom (later requests use ids and tokens saved by earlier ones). The booking requests use dates in March
+2027; `start` must be in the future.
+
+### Login and roles
+
+The web service does everything the desktop app does, but **every user logs in** and gets the rights of their role.
+
+1. `POST /api/auth/login` with `{"username": "...", "password": "..."}` → the answer has a `token`.
+2. Every other `/api/...` request sends the header `Authorization: Bearer <token>`.
+3. Without a good token the answer is **401**. If the role may not do the action, it is **403**.
+
+The token is signed with a secret that only the server knows (HMAC-SHA256) and expires after 12 hours
+(`app.security.token-hours`). The role is **not** in the token: the server reads the user from the database on every
+request, so a blocked user is refused at once. Set `app.security.token-secret` in `application.properties` to keep
+tokens valid after a restart; if it is empty, a random secret is made at every start.
+
+Public (no token): `GET /`, `GET /view/services`, `GET /api/health`, `POST /api/auth/login`, `POST /api/auth/register`.
+
+| Role | Can do |
+| --- | --- |
+| **ADMIN** (administratorius) | Everything: all users (all four roles, block), companies, services, pets, reservations, reviews |
+| **COMPANY_MANAGER** (įmonės vadovas) | Change **their** company, hire and release its caretakers; create, change, pause and delete **its** services; see the reservations of its services, confirm / reject / start / complete them and choose the caretaker |
+| **CARETAKER** (prižiūrėtojas) | Change their own profile; see the reservations assigned to them and the pets in them; confirm / reject / start / complete them; write reviews |
+| **PET_OWNER** (augintinio šeimininkas) | Change their own profile; add, change and delete their own pets; book, change and cancel their own reservations; write reviews. Everybody who is logged in can read services, companies and caretakers |
 
 ### Endpoints
 
-| Method and path | Parameters | What it does |
+`id`s in `{...}`. `?` lists the optional filters. "any" = every logged-in user.
+
+| Method and path | Who | What it does |
 | --- | --- | --- |
-| `GET /` | | Start page (HTML) |
-| `GET /view/services` | | All services as an HTML table |
-| `GET /api/health` | | Status, time, number of owners |
-| `POST /api/auth/login` | body | Checks username and password (owners and caretakers) |
-| `GET /api/owners` | `search`, `blocked` | List owners |
-| `GET, PUT, DELETE /api/owners/{id}` | body for PUT | One owner |
-| `POST /api/owners` | body | Create an owner |
-| `GET /api/caretakers` | `search`, `companyId` | List caretakers |
-| `GET, PUT, DELETE /api/caretakers/{id}` | body for PUT | One caretaker |
-| `POST /api/caretakers` | body | Create a caretaker |
-| `GET /api/owners/{ownerId}/pets` | `species` | An owner's pets |
-| `POST /api/owners/{ownerId}/pets` | body | Add a pet |
-| `GET, PUT, DELETE /api/pets/{id}` | body for PUT | One pet |
-| `GET /api/services` | `type`, `species`, `size`, `maxPrice`, `city` | Bookable services |
-| `GET /api/services/{id}` | | One bookable service |
-| `GET /api/services/{id}/caretakers` | | Who can do it |
-| `GET /api/reservations/{id}` | | One reservation |
-| `GET /api/owners/{ownerId}/reservations` | `status` | An owner's reservations |
-| `POST /api/owners/{ownerId}/reservations` | body | Book a service |
-| `PATCH /api/owners/{ownerId}/reservations/{id}/cancel` | | Owner cancels |
-| `GET /api/caretakers/{caretakerId}/reservations` | `status`, `from`, `to` | A caretaker's reservations |
-| `PATCH /api/caretakers/{caretakerId}/reservations/{id}/status` | `to` | Caretaker changes the status |
+| `GET /` · `GET /view/services` · `GET /api/health` | public | HTML start page · services table · status |
+| `POST /api/auth/login` | public | Login, answer has the `token` |
+| `POST /api/auth/register` | public | Create a PET_OWNER account |
+| `GET /api/auth/me` | any | The profile of the token's owner |
+| `GET /api/users` `?search&role&blocked` | admin | Users of all four roles (the desktop Users tab) |
+| `POST /api/users` · `PUT, DELETE /api/users/{id}` | admin | Create (role in the body) · change · delete (same delete rules as the desktop app) |
+| `GET /api/users/{id}` | admin, or that user | One user |
+| `PATCH /api/users/{id}/blocked?value=true` | admin | Block / unblock (a blocked user is locked out at once) |
+| `GET /api/owners` `?search&blocked` · `POST /api/owners` | admin | List / create owners |
+| `GET, PUT /api/owners/{id}` | admin, or that owner | One owner |
+| `DELETE /api/owners/{id}` | admin | Delete an owner |
+| `GET /api/caretakers` `?search&companyId` · `GET /api/caretakers/{id}` | any | Caretakers (with `averageRating`) |
+| `POST /api/caretakers` · `DELETE /api/caretakers/{id}` | admin | Create / delete |
+| `PUT /api/caretakers/{id}` | admin, or that caretaker | Change (only an admin changes the company) |
+| `GET /api/companies` `?search&city&active` · `GET /api/companies/{id}` | any | Companies (with service / caretaker counts and `averageRating`) |
+| `POST /api/companies` · `DELETE /api/companies/{id}` | admin | Create / delete |
+| `PUT /api/companies/{id}` | admin, or the manager of it | Change |
+| `PUT, DELETE /api/companies/{id}/caretakers/{caretakerId}` | admin, or the manager of it | Hire (an independent caretaker) / release |
+| `GET /api/services` `?type&companyId&minPrice&maxPrice&title&minDuration&maxDuration&location&status&species&size&city` | any | Services. Owners and caretakers get only bookable ones |
+| `GET /api/services/{id}` · `GET /api/services/{id}/caretakers` | any | One service · who can do it |
+| `POST /api/services` · `PUT, DELETE /api/services/{id}` | admin, or the manager of its company | Create / change / delete (with reservations: only deactivated → 200) |
+| `PATCH /api/services/{id}/availability?temporarilyUnavailable=true` | admin, or the manager of its company | "Temporarily not provided" on / off |
+| `GET /api/pets` `?name&species&ownerId&size&bornFrom&bornTo&minWeight&maxWeight` | any, own part | Admin: all. Owner: own. Caretaker / manager: pets of their reservations |
+| `GET /api/pets/{id}` | admin, owner, or a caretaker / manager of a reservation of it | One pet |
+| `POST /api/pets` · `PUT, DELETE /api/pets/{id}` | admin, or the owner | Add (admin gives `ownerId`) / change / delete |
+| `GET, POST /api/owners/{ownerId}/pets` | admin, or that owner | The first URLs of the app |
+| `GET /api/reservations` `?status&ownerId&from&to&search&minPrice&maxPrice` | any, own part | Admin: all. Manager: their company's. Caretaker: assigned. Owner: own |
+| `GET /api/reservations/{id}` | admin, or a person of it | One reservation |
+| `POST /api/reservations` | owner, admin | Book (admin gives `ownerId`) |
+| `PUT /api/reservations/{id}` | admin, owner (while PENDING) | Change pet, caretaker, start |
+| `DELETE /api/reservations/{id}` | admin | Delete (its reviews go with it) |
+| `PATCH /api/reservations/{id}/status?to=` | person of it | Owner: CANCELLED. Caretaker / manager: all except CANCELLED. Admin: any allowed step |
+| `PATCH /api/reservations/{id}/caretaker?caretakerId=` | admin, manager of its company | Choose / clear the caretaker |
+| `GET, POST /api/owners/{ownerId}/reservations` · `PATCH .../{id}/cancel` | that owner, admin | The first URLs of the app |
+| `GET /api/caretakers/{caretakerId}/reservations` · `PATCH .../{id}/status?to=` | that caretaker, admin | The first URLs of the app |
+| `GET /api/reservations/{id}/reviews` · `GET .../review-targets` | person of it | Its reviews · who the author may review |
+| `POST /api/reservations/{id}/reviews` | owner or caretaker of it (admin: `authorId`) | Write a review (only COMPLETED) |
+| `GET /api/reviews` `?reservationId&targetUserId&targetCompanyId` · `GET /api/reviews/{id}` | any | Active reviews (admin sees inactive too) |
+| `PUT, DELETE /api/reviews/{id}` | its author, admin | Change / delete |
+| `PATCH /api/reviews/{id}/deactivate` | admin | Hide a review (not counted in the average) |
 
-Errors come back as JSON (`ProblemDetail`): **400** wrong data (with a `fields` map), **401 / 403** login refused,
-**404** not found, **409** a business rule refuses the action.
+Errors come back as JSON (`ProblemDetail`): **400** wrong data (with a `fields` map), **401** no or bad token or wrong
+password, **403** your role may not do this (or the user is blocked), **404** not found (also somebody else's
+reservation or pet), **409** a business rule refuses the action.
 
-**No real security:** the login only checks the password. Any client can call every endpoint. This is acceptable
-for the lab; real protection (Spring Security and tokens) is a later step.
+The business rules are the same as in the desktop app (delete rules, status steps, review rules, validation).
 
 ## Project structure
 

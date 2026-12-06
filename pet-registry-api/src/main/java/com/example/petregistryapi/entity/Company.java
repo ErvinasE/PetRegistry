@@ -28,31 +28,22 @@ public class Company {
     @OneToMany(mappedBy = "company")
     private List<Caretaker> caretakers = new ArrayList<>();
 
-    public Integer getId() {
-        return id;
-    }
+    // The other side of CareService.company. No new column: used only for reading.
+    @OneToMany(mappedBy = "company")
+    private List<CareService> services = new ArrayList<>();
 
-    public String getName() {
-        return name;
-    }
+    public Integer getId() { return id; }
+    public String getName() { return name; }
+    public String getCompanyCode() { return companyCode; }
+    public String getCity() { return city; }
+    public String getAddress() { return address; }
+    public boolean isActive() { return active; }
+    public List<Caretaker> getCaretakers() { return caretakers; }
+    public List<CareService> getServices() { return services; }
 
-    public String getCompanyCode() {
-        return companyCode;
-    }
-
-    public String getCity() {
-        return city;
-    }
-
-    public String getAddress() {
-        return address;
-    }
-
-    public boolean isActive() {
-        return active;
-    }
-
-    public List<Caretaker> getCaretakers() {
-        return caretakers;
-    }
+    public void setName(String name) { this.name = name; }
+    public void setCompanyCode(String companyCode) { this.companyCode = companyCode; }
+    public void setCity(String city) { this.city = city; }
+    public void setAddress(String address) { this.address = address; }
+    public void setActive(boolean active) { this.active = active; }
 }

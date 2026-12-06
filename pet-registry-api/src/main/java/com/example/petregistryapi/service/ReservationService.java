@@ -2,20 +2,39 @@ package com.example.petregistryapi.service;
 
 import com.example.petregistryapi.dto.ReservationRequest;
 import com.example.petregistryapi.dto.ReservationResponse;
-import com.example.petregistryapi.entity.*;
+import com.example.petregistryapi.entity.CareService;
+import com.example.petregistryapi.entity.Caretaker;
+import com.example.petregistryapi.entity.Pet;
+import com.example.petregistryapi.entity.PetOwner;
+import com.example.petregistryapi.entity.Reservation;
+import com.example.petregistryapi.entity.ReservationStatus;
+import com.example.petregistryapi.entity.Role;
+import com.example.petregistryapi.entity.ServiceStatus;
 import com.example.petregistryapi.exception.BusinessRuleException;
+import com.example.petregistryapi.exception.ForbiddenException;
 import com.example.petregistryapi.exception.InvalidInputException;
 import com.example.petregistryapi.exception.NotFoundException;
-import com.example.petregistryapi.repository.*;
+import com.example.petregistryapi.repository.CareServiceRepository;
+import com.example.petregistryapi.repository.CaretakerRepository;
+import com.example.petregistryapi.repository.PetOwnerRepository;
+import com.example.petregistryapi.repository.PetRepository;
+import com.example.petregistryapi.repository.ReservationRepository;
+import com.example.petregistryapi.repository.ReviewRepository;
+import com.example.petregistryapi.security.AuthUser;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 
+// The desktop "Reservations" tab. Who sees what:
+//   administrator = all, manager = reservations of his company's services,
+//   caretaker = reservations assigned to him, owner = his own.
+// Who changes what: see each method.
 @Service
 @Transactional(readOnly = true)
 public class ReservationService {
@@ -25,52 +44,88 @@ public class ReservationService {
     private final PetRepository petRepository;
     private final CareServiceRepository serviceRepository;
     private final CaretakerRepository caretakerRepository;
+    private final ReviewRepository reviewRepository;
 
     public ReservationService(ReservationRepository reservationRepository, PetOwnerRepository ownerRepository,
                               PetRepository petRepository, CareServiceRepository serviceRepository,
-                              CaretakerRepository caretakerRepository) {
+                              CaretakerRepository caretakerRepository, ReviewRepository reviewRepository) {
         this.reservationRepository = reservationRepository;
         this.ownerRepository = ownerRepository;
         this.petRepository = petRepository;
         this.serviceRepository = serviceRepository;
         this.caretakerRepository = caretakerRepository;
+        this.reviewRepository = reviewRepository;
     }
 
-    public ReservationResponse get(int id) {
-        return ReservationResponse.from(find(id));
+    // ---------------------------------------------------------------- read
+
+    // All the filters of the desktop tab. The caller's role limits the result (see the class comment).
+    public List<ReservationResponse> search(AuthUser actor, ReservationStatus status, Integer ownerId,
+                                            LocalDate from, LocalDate to, String text,
+                                            BigDecimal minPrice, BigDecimal maxPrice) {
+        Integer ownerFilter = ownerId;
+        Integer caretakerLimit = null;
+        Integer companyLimit = null;
+        switch (actor.role()) {
+            case PET_OWNER -> {
+                if (ownerId != null && ownerId != actor.id()) {
+                    throw new ForbiddenException("Galite matyti tik savo rezervacijas");
+                }
+                ownerFilter = actor.id();
+            }
+            case CARETAKER -> caretakerLimit = actor.id();
+            case COMPANY_MANAGER -> companyLimit = actor.companyId() == null ? -1 : actor.companyId();
+            case ADMIN -> { }
+        }
+        return query(status, ownerFilter, caretakerLimit, companyLimit, from, to, text, minPrice, maxPrice);
     }
 
-    public List<ReservationResponse> findForOwner(int ownerId, ReservationStatus status) {
+    public ReservationResponse get(AuthUser actor, int id) {
+        Reservation reservation = find(id);
+        if (!canSee(actor, reservation)) {
+            throw notFound(id);
+        }
+        return ReservationResponse.from(reservation);
+    }
+
+    // The old URL /owners/{ownerId}/reservations
+    public List<ReservationResponse> findForOwner(AuthUser actor, int ownerId, ReservationStatus status) {
+        actor.requireAdminOrSelf(ownerId);
         findOwner(ownerId);
-        return reservationRepository.findForOwner(ownerId, status).stream()
-                .map(ReservationResponse::from)
-                .toList();
+        return query(status, ownerId, null, null, null, null, null, null, null);
     }
 
+    // The old URL /caretakers/{caretakerId}/reservations
+    public List<ReservationResponse> findForCaretaker(AuthUser actor, int caretakerId, ReservationStatus status,
+                                                      LocalDate from, LocalDate to) {
+        actor.requireAdminOrSelf(caretakerId);
+        if (!caretakerRepository.existsById(caretakerId)) {
+            throw new NotFoundException("Prižiūrėtojas nerastas: " + caretakerId);
+        }
+        return query(status, null, caretakerId, null, from, to, null, null, null);
+    }
+
+    // ---------------------------------------------------------------- create / change / delete
+
+    // An owner books for himself. An administrator books for any owner (ownerId in the URL or in the body).
     @Transactional
-    public ReservationResponse create(int ownerId, ReservationRequest request) {
+    public ReservationResponse create(AuthUser actor, Integer pathOwnerId, ReservationRequest request) {
+        actor.requireAnyOf(Role.ADMIN, Role.PET_OWNER);
+        Integer ownerId = pathOwnerId != null ? pathOwnerId : request.ownerId();
+        if (actor.is(Role.PET_OWNER)) {
+            if (ownerId != null && ownerId != actor.id()) {
+                throw new ForbiddenException("Galite rezervuoti tik sau");
+            }
+            ownerId = actor.id();
+        } else if (ownerId == null) {
+            throw new InvalidInputException(Map.of("ownerId", "Pasirinkite šeimininką"));
+        }
         PetOwner owner = findOwner(ownerId);
         Pet pet = petRepository.findById(request.petId()).orElse(null);
         CareService service = serviceRepository.findById(request.serviceId()).orElse(null);
-        Caretaker caretaker = request.caretakerId() == null
-                ? null
-                : caretakerRepository.findById(request.caretakerId()).orElse(null);
+        Caretaker caretaker = findCaretakerOrNull(request.caretakerId());
 
-        Map<String, String> errors = new LinkedHashMap<>();
-        if (pet == null || !pet.getOwner().getId().equals(owner.getId())) {
-            errors.put("petId", "Šis gyvūnas nepriklauso šeimininkui");
-        }
-        if (service == null || service.getStatus() != ServiceStatus.ACTIVE) {
-            errors.put("serviceId", "Ši paslauga šiuo metu neteikiama");
-        } else if (pet != null && !service.accepts(pet)) {
-            errors.putIfAbsent("petId", "Paslauga netinka šiam gyvūnui (rūšis ar dydis)");
-        }
-        if (request.caretakerId() != null && (caretaker == null || (service != null && !worksFor(caretaker, service)))) {
-            errors.put("caretakerId", "Prižiūrėtojas nedirba šios paslaugos įmonėje");
-        }
-        if (!errors.isEmpty()) {
-            throw new InvalidInputException(errors);
-        }
+        checkRequest(owner, pet, service, caretaker, request.caretakerId());
 
         Reservation reservation = new Reservation();
         reservation.setOwner(owner);
@@ -85,49 +140,164 @@ public class ReservationService {
         return ReservationResponse.from(reservationRepository.save(reservation));
     }
 
+    // The desktop edit form: the owner and the service are fixed; the pet, the caretaker and the start can change.
+    // Only while the visit has not started: an administrator PENDING or CONFIRMED, an owner (his own) PENDING.
     @Transactional
-    public ReservationResponse cancel(int ownerId, int id) {
+    public ReservationResponse update(AuthUser actor, int id, ReservationRequest request) {
+        actor.requireAnyOf(Role.ADMIN, Role.PET_OWNER);
+        Reservation reservation = find(id);
+        if (!canSee(actor, reservation)) {
+            throw notFound(id);
+        }
+        ReservationStatus status = reservation.getStatus();
+        boolean editable = status == ReservationStatus.PENDING
+                || (actor.isAdmin() && status == ReservationStatus.CONFIRMED);
+        if (!editable) {
+            throw new BusinessRuleException("Rezervacija jau „" + status + "“, jos duomenų keisti negalima");
+        }
+        Map<String, String> fixed = new LinkedHashMap<>();
+        if (!reservation.getService().getId().equals(request.serviceId())) {
+            fixed.put("serviceId", "Paslaugos keisti negalima. Atšaukite ir sukurkite naują rezervaciją");
+        }
+        if (request.ownerId() != null && !reservation.getOwner().getId().equals(request.ownerId())) {
+            fixed.put("ownerId", "Šeimininko keisti negalima. Atšaukite ir sukurkite naują rezervaciją");
+        }
+        if (!fixed.isEmpty()) {
+            throw new InvalidInputException(fixed);
+        }
+        Pet pet = petRepository.findById(request.petId()).orElse(null);
+        Caretaker caretaker = findCaretakerOrNull(request.caretakerId());
+        checkRequest(reservation.getOwner(), pet, reservation.getService(), caretaker, request.caretakerId());
+
+        reservation.setPet(pet);
+        reservation.setCaretaker(caretaker);
+        reservation.setStart(request.start());
+        // The end follows the start. The price stays as it was when booked.
+        reservation.setEnd(request.start().plusMinutes(reservation.getService().getDurationMinutes()));
+        return ReservationResponse.from(reservation);
+    }
+
+    // Rule: delete its reviews, then the reservation. Administrator only. One transaction.
+    @Transactional
+    public void delete(AuthUser actor, int id) {
+        actor.requireAdmin();
+        Reservation reservation = find(id);
+        reviewRepository.deleteAll(reviewRepository.findByReservationIdOrderById(id));
+        reservationRepository.delete(reservation);
+    }
+
+    // The desktop "change status" button. The general table is in ReservationStatus.canTransitionTo.
+    // On top of it, WHO may do which change:
+    //   administrator: any step of the table      owner (his own): only CANCELLED
+    //   caretaker (assigned) and manager (his company): everything except CANCELLED
+    @Transactional
+    public ReservationResponse changeStatus(AuthUser actor, int id, ReservationStatus target) {
+        Reservation reservation = find(id);
+        if (!canSee(actor, reservation)) {
+            throw notFound(id);
+        }
+        boolean roleAllows = switch (actor.role()) {
+            case ADMIN -> true;
+            case PET_OWNER -> target == ReservationStatus.CANCELLED;
+            case CARETAKER, COMPANY_MANAGER -> target != ReservationStatus.CANCELLED;
+        };
+        if (!roleAllows || !reservation.getStatus().canTransitionTo(target)) {
+            throw refused(reservation.getStatus(), target);
+        }
+        reservation.setStatus(target);      // saved when the transaction ends
+        return ReservationResponse.from(reservation);
+    }
+
+    // The old URL /owners/{ownerId}/reservations/{id}/cancel
+    @Transactional
+    public ReservationResponse cancel(AuthUser actor, int ownerId, int id) {
+        actor.requireAnyOf(Role.ADMIN, Role.PET_OWNER);
+        actor.requireAdminOrSelf(ownerId);      // the owner in the URL must be the caller (like the other old URLs)
         Reservation reservation = find(id);
         // Somebody else's reservation looks the same as a missing one.
         if (reservation.getOwner().getId() != ownerId) {
             throw notFound(id);
         }
-        changeStatus(reservation, ReservationStatus.CANCELLED);
-        return ReservationResponse.from(reservation);
+        return changeStatus(actor, id, ReservationStatus.CANCELLED);
     }
 
-    public List<ReservationResponse> findForCaretaker(int caretakerId, ReservationStatus status,
-                                                      LocalDate from, LocalDate to) {
-        if (!caretakerRepository.existsById(caretakerId)) {
-            throw new NotFoundException("Prižiūrėtojas nerastas: " + caretakerId);
-        }
-        // Dates -> date-times, so the whole "to" day is included
-        LocalDateTime fromTime = from == null ? null : from.atStartOfDay();
-        LocalDateTime toTime = to == null ? null : to.plusDays(1).atStartOfDay();
-        return reservationRepository.findForCaretaker(caretakerId, status, fromTime, toTime).stream()
-                .map(ReservationResponse::from)
-                .toList();
-    }
-
+    // The old URL /caretakers/{caretakerId}/reservations/{id}/status
     @Transactional
-    public ReservationResponse changeStatusByCaretaker(int caretakerId, int id, ReservationStatus target) {
+    public ReservationResponse changeStatusByCaretaker(AuthUser actor, int caretakerId, int id,
+                                                       ReservationStatus target) {
+        actor.requireAnyOf(Role.ADMIN, Role.CARETAKER);
+        actor.requireAdminOrSelf(caretakerId);
         Reservation reservation = find(id);
         if (reservation.getCaretaker() == null || reservation.getCaretaker().getId() != caretakerId) {
             throw notFound(id);
         }
-        // The general table allows CANCELLED, but only the owner may cancel.
-        if (target == ReservationStatus.CANCELLED) {
-            throw refused(reservation.getStatus(), target);
+        return changeStatus(actor, id, target);
+    }
+
+    // Choose (or clear, with caretakerId = null) the caretaker. The manager of the service's company does this.
+    @Transactional
+    public ReservationResponse assignCaretaker(AuthUser actor, int id, Integer caretakerId) {
+        actor.requireAnyOf(Role.ADMIN, Role.COMPANY_MANAGER);
+        Reservation reservation = find(id);
+        if (!canSee(actor, reservation)) {
+            throw notFound(id);
         }
-        changeStatus(reservation, target);
+        ReservationStatus status = reservation.getStatus();
+        if (status != ReservationStatus.PENDING && status != ReservationStatus.CONFIRMED) {
+            throw new BusinessRuleException("Rezervacija jau „" + status + "“, jos duomenų keisti negalima");
+        }
+        Caretaker caretaker = findCaretakerOrNull(caretakerId);
+        if (caretakerId != null && (caretaker == null || !worksFor(caretaker, reservation.getService()))) {
+            throw new InvalidInputException(Map.of("caretakerId", "Prižiūrėtojas nedirba šios paslaugos įmonėje"));
+        }
+        reservation.setCaretaker(caretaker);
         return ReservationResponse.from(reservation);
     }
 
-    private void changeStatus(Reservation reservation, ReservationStatus target) {
-        if (!reservation.getStatus().canTransitionTo(target)) {
-            throw refused(reservation.getStatus(), target);
+    // ---------------------------------------------------------------- helpers
+
+    private List<ReservationResponse> query(ReservationStatus status, Integer ownerId, Integer caretakerId,
+                                            Integer companyId, LocalDate from, LocalDate to, String text,
+                                            BigDecimal minPrice, BigDecimal maxPrice) {
+        if (from != null && to != null && from.isAfter(to)) {
+            throw new InvalidInputException(Map.of("from", "Data „Nuo“ negali būti vėlesnė už datą „Iki“"));
         }
-        reservation.setStatus(target);      // saved when the transaction ends
+        // Dates -> date-times, so the whole "to" day is included
+        LocalDateTime fromTime = from == null ? null : from.atStartOfDay();
+        LocalDateTime toTime = to == null ? null : to.plusDays(1).atStartOfDay();
+        return reservationRepository.search(status, ownerId, caretakerId, companyId, fromTime, toTime,
+                        UserRules.blankToNull(text), minPrice, maxPrice).stream()
+                .map(ReservationResponse::from)
+                .toList();
+    }
+
+    // The rules of the desktop ReservationService.validate, for a visit that has not started yet.
+    private void checkRequest(PetOwner owner, Pet pet, CareService service, Caretaker caretaker, Integer caretakerId) {
+        Map<String, String> errors = new LinkedHashMap<>();
+        if (pet == null || !pet.getOwner().getId().equals(owner.getId())) {
+            errors.put("petId", "Šis gyvūnas nepriklauso šeimininkui");
+        }
+        if (service == null || service.getStatus() != ServiceStatus.ACTIVE || !service.getCompany().isActive()) {
+            errors.put("serviceId", "Ši paslauga šiuo metu neteikiama");
+        } else if (pet != null && !service.accepts(pet)) {
+            errors.putIfAbsent("petId", "Paslauga netinka šiam gyvūnui (rūšis ar dydis)");
+        }
+        if (caretakerId != null && (caretaker == null || (service != null && !worksFor(caretaker, service)))) {
+            errors.put("caretakerId", "Prižiūrėtojas nedirba šios paslaugos įmonėje");
+        }
+        if (!errors.isEmpty()) {
+            throw new InvalidInputException(errors);
+        }
+    }
+
+    // Can this user see this reservation at all?
+    boolean canSee(AuthUser actor, Reservation r) {
+        return switch (actor.role()) {
+            case ADMIN -> true;
+            case PET_OWNER -> r.getOwner().getId() == actor.id();
+            case CARETAKER -> r.getCaretaker() != null && r.getCaretaker().getId() == actor.id();
+            case COMPANY_MANAGER -> actor.managesCompany(r.getService().getCompany().getId());
+        };
     }
 
     private BusinessRuleException refused(ReservationStatus from, ReservationStatus to) {
@@ -137,6 +307,10 @@ public class ReservationService {
     private boolean worksFor(Caretaker caretaker, CareService service) {
         return caretaker.getCompany() != null
                 && caretaker.getCompany().getId().equals(service.getCompany().getId());
+    }
+
+    private Caretaker findCaretakerOrNull(Integer caretakerId) {
+        return caretakerId == null ? null : caretakerRepository.findById(caretakerId).orElse(null);
     }
 
     private Reservation find(int id) {

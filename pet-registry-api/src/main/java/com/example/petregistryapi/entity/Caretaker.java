@@ -24,4 +24,7 @@ public class Caretaker extends User {
     public void setBio(String bio) { this.bio = bio; }
     public void setExperienceYears(Integer experienceYears) { this.experienceYears = experienceYears; }
     public void setCompany(Company company) { this.company = company; }
+
+    @Override
+    public Role getRole() { return Role.CARETAKER; }
 }

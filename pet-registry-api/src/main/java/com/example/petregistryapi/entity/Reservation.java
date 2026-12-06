@@ -51,6 +51,7 @@ public class Reservation {
     public LocalDateTime getEnd() { return end; }
     public ReservationStatus getStatus() { return status; }
     public BigDecimal getPrice() { return price; }
+    public LocalDateTime getCreatedAt() { return createdAt; }
 
     public void setOwner(PetOwner owner) { this.owner = owner; }
     public void setPet(Pet pet) { this.pet = pet; }

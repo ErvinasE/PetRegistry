@@ -31,32 +31,12 @@ public class HtmlController {
                   <p><a href="/api/health">Health check</a></p>
                   <p><a href="/view/services">Paslaugų lentelė</a></p>
 
-                  <h2>Šeimininkai</h2>
-                  <ul>
-                    <li><a href="/api/owners">Visi šeimininkai</a></li>
-                    <li><a href="/api/owners?search=jon">Paieška: jon</a></li>
-                    <li><a href="/api/owners/7">Šeimininkas 7</a></li>
-                    <li><a href="/api/owners/7/pets">Šeimininko 7 gyvūnai</a></li>
-                    <li><a href="/api/owners/7/reservations">Šeimininko 7 rezervacijos</a></li>
-                  </ul>
-
-                  <h2>Prižiūrėtojai</h2>
-                  <ul>
-                    <li><a href="/api/caretakers">Visi prižiūrėtojai</a></li>
-                    <li><a href="/api/caretakers?companyId=1">Įmonės 1 prižiūrėtojai</a></li>
-                    <li><a href="/api/caretakers/4">Prižiūrėtojas 4</a></li>
-                    <li><a href="/api/caretakers/4/reservations">Prižiūrėtojo 4 rezervacijos</a></li>
-                  </ul>
-
-                  <h2>Gyvūnai, paslaugos, rezervacijos</h2>
-                  <ul>
-                    <li><a href="/api/pets/1">Gyvūnas 1</a></li>
-                    <li><a href="/api/services">Užsakomos paslaugos</a></li>
-                    <li><a href="/api/services?type=GROOMING">Tik GROOMING paslaugos</a></li>
-                    <li><a href="/api/services/2">Paslauga 2</a></li>
-                    <li><a href="/api/services/2/caretakers">Kas atlieka paslaugą 2</a></li>
-                    <li><a href="/api/reservations/1">Rezervacija 1</a></li>
-                  </ul>
+                  <h2>API</h2>
+                  <p>Visi <code>/api</code> adresai (išskyrus <code>/api/health</code>, <code>/api/auth/login</code>
+                     ir <code>/api/auth/register</code>) reikalauja prisijungimo. Naršyklė žetono nesiunčia,
+                     todėl API reikia bandyti su <code>api-demo.http</code> (IntelliJ), o ne spaudžiant nuorodas.</p>
+                  <p>1. <code>POST /api/auth/login</code> su <code>{"username":"admin","password":"admin123"}</code><br>
+                     2. Kiekviename kitame užklausos antraštėje: <code>Authorization: Bearer &lt;token&gt;</code></p>
                 </body>
                 </html>
                 """.formatted(healthService.ownerCount());

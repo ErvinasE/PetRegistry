@@ -2,6 +2,8 @@ package com.example.petregistryapi.repository;
 
 import com.example.petregistryapi.entity.User;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.query.Param;
 
 import java.util.Optional;
 
@@ -18,4 +20,8 @@ public interface UserRepository extends JpaRepository<User, Integer> {
     boolean existsByUsernameAndIdNot(String username, Integer id);
 
     boolean existsByEmailAndIdNot(String email, Integer id);
+
+    // The delete rule of a company: it may not have managers
+    @Query("SELECT COUNT(m) FROM CompanyManager m WHERE m.company.id = :companyId")
+    long countManagersOf(@Param("companyId") Integer companyId);
 }
