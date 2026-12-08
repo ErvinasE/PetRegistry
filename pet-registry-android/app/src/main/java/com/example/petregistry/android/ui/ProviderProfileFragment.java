@@ -134,7 +134,8 @@ public class ProviderProfileFragment extends BaseFragment {
         } else if (kind == Kind.COMPANY) {
             load(api().company(id), co -> {
                 b.name.setText(co.name);
-                b.rating.setText(Fmt.rating(c, co.averageRating));
+                // the same rating as in the service search: the company and its caretakers together
+                b.rating.setText(Fmt.rating(c, co.providerRating));
                 b.info.setText(c.getString(R.string.pp_company_info, co.city, co.address,
                         co.servicesCount, co.caretakersCount));
             });

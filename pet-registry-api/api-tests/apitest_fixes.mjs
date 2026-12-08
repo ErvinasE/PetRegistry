@@ -60,4 +60,29 @@ await expect('empty list = everybody again', call('PUT', `/api/services/${r.json
   j => j.caretakerIds.length === 0);
 await expect('service with assignments can be deleted', call('DELETE', `/api/services/${r.json.id}`, T.rasa), 204);
 
+
+// ================================================================== requirement 3: reviews about a pet owner are private
+// Demo data: review 1 = Anna about caretaker Eglė (public). Review 2 = Eglė about the owner Anna (7).
+console.log('--- reviews about pet owners');
+await expect('jonas does not get the review about Anna', call('GET', '/api/reviews?targetUserId=7', T.jonas), 200, j => j.length === 0);
+await expect('not in the full list either', call('GET', '/api/reviews', T.jonas), 200, j => !j.some(x => x.id === 2) && j.some(x => x.id === 1));
+await expect('not by id', call('GET', '/api/reviews/2', T.jonas), 404);
+await expect('Anna sees the review about herself', call('GET', '/api/reviews/2', T.anna), 200);
+await expect('Eglė sees her own review', call('GET', '/api/reviews?targetUserId=7', T.egle), 200, j => j.length === 1);
+await expect('a manager sees it (he decides whether to serve the owner)', call('GET', '/api/reviews/2', T.rasa), 200);
+await expect('reviews about caretakers stay public', call('GET', '/api/reviews/1', T.jonas), 200);
+
+// ================================================================== requirement 3: a blocked owner gets no new reservations
+console.log('--- blocked owner');
+await expect('block greta', call('PATCH', '/api/users/9/blocked?value=true', T.admin), 200);
+await expect('admin cannot book for a blocked owner', call('POST', '/api/reservations', T.admin,
+  { ownerId: 9, petId: 5, serviceId: 3, start: future(10) }), 400, j => j.fields.ownerId);
+await expect('unblock greta', call('PATCH', '/api/users/9/blocked?value=false', T.admin), 200);
+
+// ================================================================== the same company rating in search and in the profile
+console.log('--- company rating');
+r = await expect('company 2 profile', call('GET', '/api/companies/2', T.anna), 200, j => j.averageRating === 0 && j.providerRating === 5);
+await expect('search shows the same number', call('GET', '/api/services', T.anna), 200,
+  j => j.filter(s => s.companyId === 2).every(s => s.companyRating === r.json.providerRating));
+
 finish();

@@ -190,6 +190,7 @@ public final class Dto {
         public int servicesCount;
         public int caretakersCount;
         public double averageRating;
+        public double providerRating;   // with the caretakers' reviews: the same number as in the search
     }
 
     // ---------- reservations and reviews ----------

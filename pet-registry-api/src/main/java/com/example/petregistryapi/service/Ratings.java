@@ -23,4 +23,15 @@ public class Ratings {
         Double average = reviewRepository.averageForCompany(companyId);
         return average == null ? 0 : average;
     }
+
+    // The rating of a PROVIDER: the company's own reviews together with the reviews of its caretakers.
+    // The service search sorts and filters by this number, and the company profile shows it too,
+    // so the user sees the same rating in both places. Rounded to 2 decimals, 0 when there are none.
+    public double forProvider(Integer companyId) {
+        return round(reviewRepository.averageForProvider(companyId));
+    }
+
+    public static double round(Double average) {
+        return average == null ? 0 : Math.round(average * 100) / 100.0;
+    }
 }

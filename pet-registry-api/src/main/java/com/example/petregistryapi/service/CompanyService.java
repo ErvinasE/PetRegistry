@@ -144,7 +144,7 @@ public class CompanyService {
     }
 
     private CompanyResponse toResponse(Company company) {
-        return CompanyResponse.from(company, ratings.forCompany(company.getId()));
+        return CompanyResponse.from(company, ratings.forCompany(company.getId()), ratings.forProvider(company.getId()));
     }
 
     private Company find(int id) {

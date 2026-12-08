@@ -183,12 +183,12 @@ public class CatalogService {
 
     // The response with the rating, the popularity and (when the client sent its position) the distance
     private ServiceResponse toResponse(CareService s, Double lat, Double lng) {
-        Double rating = reviewRepository.averageForProvider(s.getCompany().getId());
+        double rating = Ratings.round(reviewRepository.averageForProvider(s.getCompany().getId()));
         Double distance = null;
         if (lat != null && lng != null && s.getCompany().getLatitude() != null && s.getCompany().getLongitude() != null) {
             distance = Math.round(haversineKm(lat, lng, s.getCompany().getLatitude(), s.getCompany().getLongitude()) * 10) / 10.0;
         }
-        return ServiceResponse.from(s, rating == null ? 0 : Math.round(rating * 100) / 100.0,
+        return ServiceResponse.from(s, rating,
                 reservationRepository.popularity(s.getId()), distance);
     }
 
