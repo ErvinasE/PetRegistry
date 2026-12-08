@@ -89,6 +89,8 @@
                         <PropertyValueFactory property="status"/>
                     </cellValueFactory>
                 </TableColumn>
+                <!-- The assigned caretakers, or "visi įmonės" when nobody is assigned (requirement 7) -->
+                <TableColumn fx:id="caretakersColumn" text="Prižiūrėtojai"/>
             </columns>
         </TableView>
     </center>

@@ -15,6 +15,9 @@ import java.util.List;
 
 public interface CareServiceRepository extends JpaRepository<CareService, Integer> {
 
+    // The services this caretaker is assigned to (property path: CareService.caretakers.id)
+    List<CareService> findByCaretakersId(Integer caretakerId);
+
     // Every filter of the desktop Services tab, plus species/size/city for the app.
     // A null parameter means "don't filter". bookableOnly = true hides services that can't be booked now
     // (not ACTIVE, or the company is not active). "MEMBER OF" asks: is this value inside the species/size set?

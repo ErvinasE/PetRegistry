@@ -46,6 +46,22 @@ public class CareService {
     @Enumerated(EnumType.STRING)
     private Set<PetSize> allowedSizes = new HashSet<>();
 
+    // The caretakers assigned to this service (requirement 7): one row per pair in service_caretakers.
+    // Empty = any caretaker of the company may do it.
+    @ManyToMany
+    @JoinTable(name = "service_caretakers",
+            joinColumns = @JoinColumn(name = "service_id"),
+            inverseJoinColumns = @JoinColumn(name = "caretaker_id"))
+    private Set<Caretaker> caretakers = new HashSet<>();
+
+    // May this caretaker do the service? Yes if nobody is assigned, or he is one of the assigned.
+    public boolean canBeDoneBy(Caretaker caretaker) {
+        return caretaker != null
+                && (caretakers.isEmpty() || caretakers.stream().anyMatch(c -> c.getId().equals(caretaker.getId())));
+    }
+
+    public Set<Caretaker> getCaretakers() { return caretakers; }
+
     // Can this service be booked for this pet?
     public boolean accepts(Pet pet) {
         return allowedSpecies.contains(pet.getSpecies()) && allowedSizes.contains(pet.getSize());

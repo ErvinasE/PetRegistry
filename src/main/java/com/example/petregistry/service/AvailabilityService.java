@@ -17,7 +17,8 @@ import java.util.List;
  * Is a caretaker free for a service at a given time? (requirement 8)
  * The SAME rules as AvailabilityService in the REST API, so a booking refused on the phone
  * is also refused on the desktop:
- *   1. the caretaker is not blocked and works for the service's company;
+ *   1. the caretaker is not blocked, works for the service's company and may do this service
+ *      (he is assigned to it, or nobody is assigned);
  *   2. the visit does not touch a time off period (of the caretaker or of the whole company);
  *   3. a normal visit is inside the working hours of that weekday, does not cross a break and ends the same day
  *      (BOARDING lasts whole days, so for it only rules 2 and 4 count);
@@ -34,7 +35,8 @@ public class AvailabilityService {
      */
     public boolean isFree(Service service, Caretaker caretaker, LocalDateTime start, Integer ignoreReservationId) {
         if (caretaker.isBlocked() || caretaker.getCompany() == null || service.getCompany() == null
-                || caretaker.getCompany().getId() != service.getCompany().getId()) {
+                || caretaker.getCompany().getId() != service.getCompany().getId()
+                || !service.canBeDoneBy(caretaker)) {      // not assigned to this service (requirement 7)
             return false;
         }
         LocalDateTime end = start.plusMinutes(service.getDurationMinutes());

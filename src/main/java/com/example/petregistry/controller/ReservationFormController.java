@@ -293,13 +293,15 @@ public class ReservationFormController {
         petBox.setValue(petBox.getItems().contains(chosen) ? chosen : null);
     }
 
-    /** Only caretakers who work for the service's company. */
+    /** Only caretakers who work for the service's company and may do this service (requirement 7). */
     private void loadCaretakers(Service service) {
         Caretaker chosen = caretakerBox.getValue();
         if (service == null || service.getCompany() == null) {
             caretakerBox.getItems().clear();
         } else {
-            caretakerBox.getItems().setAll(userService.findCaretakers(service.getCompany().getId()));
+            caretakerBox.getItems().setAll(userService.findCaretakers(service.getCompany().getId()).stream()
+                    .filter(service::canBeDoneBy)
+                    .toList());
         }
         caretakerBox.setValue(caretakerBox.getItems().contains(chosen) ? chosen : null);
     }

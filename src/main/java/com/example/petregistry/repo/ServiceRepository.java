@@ -26,4 +26,10 @@ public interface ServiceRepository extends Repository<Service> {
     List<Service> search(ServiceType type, Integer companyId, BigDecimal minPrice, BigDecimal maxPrice,
                          String title, Integer minDuration, Integer maxDuration,
                          ServiceLocation location, ServiceStatus status);
+
+    /**
+     * Removes the caretaker from the services of companies he does not work for any more
+     * (call it after his company changed). His services in his current company stay.
+     */
+    void removeCaretakerFromOtherCompanies(int caretakerId);
 }

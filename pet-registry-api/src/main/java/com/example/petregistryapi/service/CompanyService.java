@@ -35,9 +35,13 @@ public class CompanyService {
     private final Ratings ratings;
     private final CommentService commentService;
 
+    private final ServiceAssignments serviceAssignments;
+
     public CompanyService(CompanyRepository companyRepository, CaretakerRepository caretakerRepository,
                           CareServiceRepository serviceRepository, ReservationRepository reservationRepository,
-                          UserRepository userRepository, Ratings ratings, CommentService commentService) {
+                          UserRepository userRepository, Ratings ratings, CommentService commentService,
+                          ServiceAssignments serviceAssignments) {
+        this.serviceAssignments = serviceAssignments;
         this.commentService = commentService;
         this.companyRepository = companyRepository;
         this.caretakerRepository = caretakerRepository;
@@ -114,6 +118,7 @@ public class CompanyService {
             company.getCaretakers().add(caretaker);
         }
         caretaker.setCompany(company);
+        serviceAssignments.removeFromOtherCompanies(caretaker);     // requirement 7
         return toResponse(company);
     }
 
@@ -128,6 +133,7 @@ public class CompanyService {
         }
         company.getCaretakers().remove(caretaker);
         caretaker.setCompany(null);
+        serviceAssignments.removeFromOtherCompanies(caretaker);     // he no longer does this company's services
         return toResponse(company);
     }
 

@@ -119,7 +119,8 @@ public class AvailabilityService {
     private boolean isFree(CareService service, Caretaker caretaker, Schedule schedule, LocalDateTime start,
                            Integer ignoreReservationId) {
         if (caretaker.isBlocked() || caretaker.getCompany() == null
-                || !caretaker.getCompany().getId().equals(service.getCompany().getId())) {
+                || !caretaker.getCompany().getId().equals(service.getCompany().getId())
+                || !service.canBeDoneBy(caretaker)) {      // not assigned to this service (requirement 7)
             return false;
         }
         LocalDateTime end = start.plusMinutes(service.getDurationMinutes());

@@ -1,6 +1,6 @@
 // Tests of the requirement fixes (branch fix-requirements). Needs a fresh database (the demo data of
 // docs/schema.sql), like the other two scripts. Run:  node apitest_fixes.mjs
-import { call, check, expect, loginAll, finish } from './lib.mjs';
+import { call, check, expect, loginAll, finish, future } from './lib.mjs';
 
 const T = await loginAll();
 let r;
@@ -17,5 +17,47 @@ await expect('admin: any service', call('GET', '/api/services/4/reservations', T
 await expect('owner may not', call('GET', '/api/services/1/reservations', T.anna), 403);
 await expect('caretaker may not', call('GET', '/api/services/1/reservations', T.tomas), 403);
 await expect('unknown service', call('GET', '/api/services/999/reservations', T.admin), 404);
+
+// ================================================================== requirement 7: caretakers assigned to a service
+// Demo data: Tomas (4) is assigned to service 2 (grooming); service 3 has nobody (= every caretaker of company 1).
+console.log('--- caretakers assigned to a service');
+await expect('service 2 lists Tomas as assigned', call('GET', '/api/services/2', T.rasa), 200,
+  j => JSON.stringify(j.caretakerIds) === '[4]');
+await expect('service 3 has nobody assigned', call('GET', '/api/services/3', T.rasa), 200,
+  j => Array.isArray(j.caretakerIds) && j.caretakerIds.length === 0);
+await expect('Lukas joins company 1', call('PUT', '/api/companies/1/caretakers/6', T.admin), 200);
+await expect('service 2 offers only Tomas', call('GET', '/api/services/2/caretakers', T.anna), 200,
+  j => j.length === 1 && j[0].id === 4);
+await expect('service 3 offers both', call('GET', '/api/services/3/caretakers', T.anna), 200,
+  j => j.map(c => c.id).sort().join() === '4,6');
+
+const day = future(15);
+const book = { petId: 1, serviceId: 2, caretakerId: 6, start: day };
+r = await expect('booking service 2 with Lukas refused', call('POST', '/api/reservations', T.anna, book), 400,
+  j => JSON.stringify(j).includes('nepriskirtas'));
+r = await expect('Lukas has no free times for service 2', call('GET', `/api/services/2/availability?date=${day.slice(0, 10)}&caretakerId=6`, T.anna), 200,
+  j => j.length === 0);
+
+const s1 = (await call('GET', '/api/services/2', T.rasa)).json;
+const body = { title: s1.title, description: s1.description, type: s1.type, price: s1.price,
+  durationMinutes: s1.durationMinutes, location: s1.location, allowedSpecies: s1.allowedSpecies, allowedSizes: s1.allowedSizes };
+await expect('rasa assigns Tomas and Lukas', call('PUT', '/api/services/2', T.rasa, { ...body, caretakerIds: [4, 6] }), 200,
+  j => JSON.stringify(j.caretakerIds) === '[4,6]');
+await expect('Lukas now has free times', call('GET', `/api/services/2/availability?date=${day.slice(0, 10)}&caretakerId=6`, T.anna), 200,
+  j => j.length > 0);
+r = await expect('booking with Lukas now works', call('POST', '/api/reservations', T.anna, book), 201, j => j.caretakerId === 6);
+await expect('Eglė (other company) refused', call('PUT', '/api/services/2', T.rasa, { ...body, caretakerIds: [5] }), 400,
+  j => JSON.stringify(j).includes('caretakerIds'));
+await expect('an owner id is not a caretaker', call('PUT', '/api/services/2', T.rasa, { ...body, caretakerIds: [7] }), 400);
+await expect('no caretakerIds = keep them', call('PUT', '/api/services/2', T.rasa, body), 200,
+  j => JSON.stringify(j.caretakerIds) === '[4,6]');
+await expect('Lukas leaves company 1', call('DELETE', '/api/companies/1/caretakers/6', T.rasa), 200);
+await expect('and is no longer assigned', call('GET', '/api/services/2', T.rasa), 200,
+  j => JSON.stringify(j.caretakerIds) === '[4]');
+r = await expect('new service with an assigned caretaker', call('POST', '/api/services', T.rasa, { ...body, title: 'Trumpas pasivaikščiojimas', caretakerIds: [4] }), 201,
+  j => JSON.stringify(j.caretakerIds) === '[4]');
+await expect('empty list = everybody again', call('PUT', `/api/services/${r.json.id}`, T.rasa, { ...body, caretakerIds: [] }), 200,
+  j => j.caretakerIds.length === 0);
+await expect('service with assignments can be deleted', call('DELETE', `/api/services/${r.json.id}`, T.rasa), 204);
 
 finish();

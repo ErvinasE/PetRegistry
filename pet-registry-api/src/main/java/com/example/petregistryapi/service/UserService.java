@@ -35,9 +35,12 @@ public class UserService {
     private final UserRules userRules;
     private final Ratings ratings;
 
+    private final ServiceAssignments serviceAssignments;
+
     public UserService(UserRepository userRepository, CompanyRepository companyRepository,
                        OwnerService ownerService, CaretakerService caretakerService,
-                       UserRules userRules, Ratings ratings) {
+                       UserRules userRules, Ratings ratings, ServiceAssignments serviceAssignments) {
+        this.serviceAssignments = serviceAssignments;
         this.userRepository = userRepository;
         this.companyRepository = companyRepository;
         this.ownerService = ownerService;
@@ -192,6 +195,9 @@ public class UserService {
             caretaker.setBio(request.bio());
             caretaker.setExperienceYears(request.experienceYears() == null ? 0 : request.experienceYears());
             caretaker.setCompany(company);
+            if (caretaker.getId() != null) {
+                serviceAssignments.removeFromOtherCompanies(caretaker);     // the company may have changed (requirement 7)
+            }
         } else if (user instanceof CompanyManager manager) {
             manager.setCompany(company);
         }

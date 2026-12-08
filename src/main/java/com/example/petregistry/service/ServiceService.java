@@ -1,5 +1,6 @@
 package com.example.petregistry.service;
 
+import com.example.petregistry.model.Caretaker;
 import com.example.petregistry.model.Company;
 import com.example.petregistry.model.Service;
 import com.example.petregistry.model.ServiceLocation;
@@ -119,6 +120,14 @@ public class ServiceService {
         }
         if (company == null) {
             errors.put("company", "Pasirinkite įmonę");
+        } else {
+            // the assigned caretakers must work for the service's company
+            for (Caretaker caretaker : service.getCaretakers()) {
+                if (caretaker.getCompany() == null || caretaker.getCompany().getId() != company.getId()) {
+                    errors.put("caretakers", "Prižiūrėtojas „" + caretaker + "“ nedirba įmonėje „" + company + "“");
+                    break;
+                }
+            }
         }
         throwIfAny(errors);
     }

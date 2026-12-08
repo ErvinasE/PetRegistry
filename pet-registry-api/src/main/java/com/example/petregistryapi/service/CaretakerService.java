@@ -31,9 +31,12 @@ public class CaretakerService {
     private final Ratings ratings;
     private final CommentService commentService;
 
+    private final ServiceAssignments serviceAssignments;
+
     public CaretakerService(CaretakerRepository caretakerRepository, CompanyRepository companyRepository,
                             ReservationRepository reservationRepository, UserRules userRules, Ratings ratings,
-                            CommentService commentService) {
+                            CommentService commentService, ServiceAssignments serviceAssignments) {
+        this.serviceAssignments = serviceAssignments;
         this.commentService = commentService;
         this.caretakerRepository = caretakerRepository;
         this.companyRepository = companyRepository;
@@ -117,5 +120,8 @@ public class CaretakerService {
         caretaker.setBio(request.bio());
         caretaker.setExperienceYears(request.experienceYears() == null ? 0 : request.experienceYears());
         caretaker.setCompany(company);
+        if (caretaker.getId() != null) {
+            serviceAssignments.removeFromOtherCompanies(caretaker);     // the company may have changed (requirement 7)
+        }
     }
 }

@@ -36,5 +36,8 @@ public record ServiceRequest(
         @NotEmpty(message = "Pasirinkite bent vieną gyvūno rūšį")
         Set<Species> allowedSpecies,
         @NotEmpty(message = "Pasirinkite bent vieną dydį")
-        Set<PetSize> allowedSizes) {
+        Set<PetSize> allowedSizes,
+        // the caretakers assigned to the service (requirement 7). Empty = any caretaker of the company.
+        // Left out (null): a new service gets none, an edited one keeps the ones it has.
+        Set<Integer> caretakerIds) {
 }

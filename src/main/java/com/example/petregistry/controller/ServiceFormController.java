@@ -1,5 +1,6 @@
 package com.example.petregistry.controller;
 
+import com.example.petregistry.model.Caretaker;
 import com.example.petregistry.model.Company;
 import com.example.petregistry.model.PetSize;
 import com.example.petregistry.model.Service;
@@ -9,6 +10,7 @@ import com.example.petregistry.model.ServiceType;
 import com.example.petregistry.model.Species;
 import com.example.petregistry.service.CompanyService;
 import com.example.petregistry.service.ServiceService;
+import com.example.petregistry.service.UserService;
 import com.example.petregistry.service.ValidationException;
 import com.example.petregistry.util.Dialogs;
 import javafx.fxml.FXML;
@@ -34,7 +36,9 @@ import java.io.UncheckedIOException;
 import java.math.BigDecimal;
 import java.util.EnumMap;
 import java.util.EnumSet;
+import java.util.HashSet;
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.Set;
 
@@ -60,10 +64,14 @@ public class ServiceFormController {
     @FXML private ComboBox<ServiceStatus> statusBox;
     @FXML private FlowPane speciesPane;
     @FXML private FlowPane sizesPane;
+    @FXML private FlowPane caretakersPane;
 
     // One CheckBox per enum value, made in code.
     private final Map<Species, CheckBox> speciesChecks = new EnumMap<>(Species.class);
     private final Map<PetSize, CheckBox> sizeChecks = new EnumMap<>(PetSize.class);
+    // One CheckBox per caretaker of the chosen company; rebuilt when the company changes (requirement 7).
+    private final Map<Caretaker, CheckBox> caretakerChecks = new LinkedHashMap<>();
+    private final UserService userService = new UserService();
 
     /** Field name in ValidationException → the node to mark red. */
     private final Map<String, Node> fieldNodes = new LinkedHashMap<>();
@@ -140,6 +148,42 @@ public class ServiceFormController {
         fieldNodes.put("location", locationBox);
         fieldNodes.put("allowedSpecies", speciesPane);
         fieldNodes.put("allowedSizes", sizesPane);
+        fieldNodes.put("caretakers", caretakersPane);
+
+        // Other company = other caretakers, so the check boxes follow the company box.
+        companyBox.valueProperty().addListener((observable, oldCompany, newCompany) -> loadCaretakers(newCompany));
+        loadCaretakers(null);
+    }
+
+    /** One CheckBox per caretaker of the company. The ones that were ticked stay ticked if still in the list. */
+    private void loadCaretakers(Company company) {
+        Set<Caretaker> ticked = checkedCaretakers();
+        caretakerChecks.clear();
+        caretakersPane.getChildren().clear();
+        if (company == null) {
+            caretakersPane.getChildren().add(new Label("Pirmiausia pasirinkite įmonę"));
+            return;
+        }
+        List<Caretaker> caretakers = userService.findCaretakers(company.getId());
+        if (caretakers.isEmpty()) {
+            caretakersPane.getChildren().add(new Label("Įmonėje dar nėra prižiūrėtojų"));
+        }
+        for (Caretaker caretaker : caretakers) {
+            CheckBox check = new CheckBox(caretaker.getFullName());
+            check.setSelected(ticked.contains(caretaker));
+            caretakerChecks.put(caretaker, check);
+            caretakersPane.getChildren().add(check);
+        }
+    }
+
+    private Set<Caretaker> checkedCaretakers() {
+        Set<Caretaker> result = new HashSet<>();
+        caretakerChecks.forEach((caretaker, check) -> {
+            if (check.isSelected()) {
+                result.add(caretaker);
+            }
+        });
+        return result;
     }
 
     /** The arrows move by 15. Typing is allowed too, so the service still checks "multiple of 15". */
@@ -184,6 +228,8 @@ public class ServiceFormController {
         statusBox.setValue(service.getStatus());
         speciesChecks.forEach((species, check) -> check.setSelected(service.getAllowedSpecies().contains(species)));
         sizeChecks.forEach((size, check) -> check.setSelected(service.getAllowedSizes().contains(size)));
+        // companyBox.setValue above already made the caretaker check boxes
+        caretakerChecks.forEach((caretaker, check) -> check.setSelected(service.getCaretakers().contains(caretaker)));
     }
 
     /**
@@ -249,6 +295,7 @@ public class ServiceFormController {
         }
         target.setAllowedSpecies(checked(speciesChecks, Species.class));
         target.setAllowedSizes(checked(sizeChecks, PetSize.class));
+        target.setCaretakers(checkedCaretakers());
     }
 
     /** The enum values whose CheckBox is ticked. */

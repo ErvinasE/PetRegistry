@@ -161,6 +161,8 @@ public class ReservationService {
         if (caretaker != null && service != null
                 && (caretaker.getCompany() == null || !caretaker.getCompany().equals(service.getCompany()))) {
             errors.put("caretaker", "Prižiūrėtojas nedirba šios paslaugos įmonėje");
+        } else if (caretaker != null && service != null && !service.canBeDoneBy(caretaker)) {
+            errors.put("caretaker", "Prižiūrėtojas nepriskirtas šiai paslaugai");
         }
 
         if (start == null) {

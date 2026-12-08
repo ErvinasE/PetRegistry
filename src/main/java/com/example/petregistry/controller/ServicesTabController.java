@@ -1,5 +1,6 @@
 package com.example.petregistry.controller;
 
+import com.example.petregistry.model.Caretaker;
 import com.example.petregistry.model.Company;
 import com.example.petregistry.model.Service;
 import com.example.petregistry.model.ServiceLocation;
@@ -22,6 +23,8 @@ import javafx.scene.input.MouseButton;
 import javafx.stage.Window;
 
 import java.math.BigDecimal;
+import java.util.Set;
+import java.util.stream.Collectors;
 
 /** Controller for services-tab.fxml: filter bar, table, and Nauja / Redaguoti / Šalinti / Laikinai neteikiama. */
 public class ServicesTabController {
@@ -40,6 +43,7 @@ public class ServicesTabController {
     @FXML private TextField maxDurationFilter;
     @FXML private TableView<Service> table;
     @FXML private TableColumn<Service, String> companyColumn;
+    @FXML private TableColumn<Service, String> caretakersColumn;
     @FXML private Button pauseButton;
 
     @FXML
@@ -55,6 +59,11 @@ public class ServicesTabController {
         companyColumn.setCellValueFactory(cell -> {
             Company company = cell.getValue().getCompany();
             return new SimpleStringProperty(company == null ? "" : company.getName());
+        });
+        caretakersColumn.setCellValueFactory(cell -> {
+            Set<Caretaker> caretakers = cell.getValue().getCaretakers();
+            return new SimpleStringProperty(caretakers.isEmpty() ? "visi įmonės"
+                    : caretakers.stream().map(Caretaker::getFullName).sorted().collect(Collectors.joining(", ")));
         });
 
         // Double-click on a filled row = Redaguoti.

@@ -80,6 +80,8 @@ public class CompanyService {
         CurrentUser.requireCompany(company);
         company.hireCaretaker(caretaker);
         Repositories.users().update(caretaker);
+        // his assignments to the services of another company are no longer valid (requirement 7)
+        Repositories.services().removeCaretakerFromOtherCompanies(caretaker.getId());
     }
 
     /** The caretaker leaves the company but stays in Users, as an independent caretaker. */
@@ -87,6 +89,8 @@ public class CompanyService {
         CurrentUser.requireCompany(company);
         company.releaseCaretaker(caretaker);
         Repositories.users().update(caretaker);
+        // he no longer works here, so he is removed from this company's services (requirement 7)
+        Repositories.services().removeCaretakerFromOtherCompanies(caretaker.getId());
     }
 
     /** Checks the company without saving. Public so the form can check a draft copy. */

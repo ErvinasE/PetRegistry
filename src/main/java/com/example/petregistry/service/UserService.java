@@ -62,6 +62,10 @@ public class UserService {
             user.setPasswordHash(hash(password));
         }
         Repositories.users().update(user);
+        if (user instanceof Caretaker) {
+            // the admin may have changed his company: drop his assignments to the services of the old one
+            Repositories.services().removeCaretakerFromOtherCompanies(user.getId());
+        }
     }
 
     /** Checks the user and password fields without saving. Public so the form can check a draft copy. */

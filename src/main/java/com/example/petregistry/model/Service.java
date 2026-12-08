@@ -8,6 +8,7 @@ import org.hibernate.annotations.Formula;
 import java.math.BigDecimal;
 import java.util.Collections;
 import java.util.EnumSet;
+import java.util.HashSet;
 import java.util.Set;
 
 @Entity
@@ -42,6 +43,15 @@ public class Service extends BaseEntity {
     @JoinColumn(name = "company_id")
     private Company company;
 
+    // The caretakers assigned to this service (requirement 7), one row per pair in service_caretakers.
+    // Empty = any caretaker of the company may do it.
+    @ManyToMany(fetch = FetchType.EAGER)
+    @Fetch(FetchMode.SUBSELECT)
+    @JoinTable(name = "service_caretakers",
+            joinColumns = @JoinColumn(name = "service_id"),
+            inverseJoinColumns = @JoinColumn(name = "caretaker_id"))
+    private Set<Caretaker> caretakers = new HashSet<>();
+
     /** Basic guard only. The 0-10 000 range rule lives in ServiceService.validate(). */
     public void changePrice(BigDecimal newPrice) {
         if (newPrice == null || newPrice.signum() < 0) {
@@ -65,6 +75,20 @@ public class Service extends BaseEntity {
         return pet != null
                 && allowedSpecies.contains(pet.getSpecies())
                 && allowedSizes.contains(pet.getSize());
+    }
+
+    /** May this caretaker do the service? Yes if nobody is assigned (then all of the company may) or he is assigned. */
+    public boolean canBeDoneBy(Caretaker caretaker) {
+        return caretaker != null
+                && (caretakers.isEmpty() || caretakers.stream().anyMatch(c -> c.getId() == caretaker.getId()));
+    }
+
+    public Set<Caretaker> getCaretakers() {
+        return caretakers;
+    }
+
+    public void setCaretakers(Set<Caretaker> caretakers) {
+        this.caretakers = new HashSet<>(caretakers);
     }
 
     public String getTitle() {
@@ -164,6 +188,9 @@ public class Service extends BaseEntity {
         allowedSpecies.addAll(other.allowedSpecies);
         allowedSizes.removeIf(value -> !other.allowedSizes.contains(value));
         allowedSizes.addAll(other.allowedSizes);
+        // the same way for the assigned caretakers: equals() compares ids, so old and new objects match
+        caretakers.removeIf(caretaker -> !other.caretakers.contains(caretaker));
+        caretakers.addAll(other.caretakers);
     }
 
     void setCompany(Company company) {

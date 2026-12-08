@@ -33,6 +33,19 @@ public class JpaServiceRepository extends JpaRepository<Service> implements Serv
     }
 
     @Override
+    public void removeCaretakerFromOtherCompanies(int caretakerId) {
+        // Plain SQL: service_caretakers is a join table, it has no entity class of its own.
+        // "company_id <=> x" is MySQL's null-safe "=", so a caretaker with no company loses all his services.
+        JpaManager.run(s -> s.createNativeMutationQuery("""
+                        DELETE sc FROM service_caretakers sc
+                        JOIN services s ON s.id = sc.service_id
+                        JOIN users u ON u.id = sc.caretaker_id
+                        WHERE sc.caretaker_id = :c AND NOT (u.company_id <=> s.company_id)
+                        """)
+                .setParameter("c", caretakerId).executeUpdate());
+    }
+
+    @Override
     public List<Service> search(ServiceType type, Integer companyId, BigDecimal minPrice, BigDecimal maxPrice,
                                 String title, Integer minDuration, Integer maxDuration,
                                 ServiceLocation location, ServiceStatus status) {

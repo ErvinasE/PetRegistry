@@ -12,6 +12,7 @@
 <?import javafx.scene.layout.FlowPane?>
 <?import javafx.scene.layout.GridPane?>
 <?import javafx.scene.layout.HBox?>
+<?import javafx.scene.layout.VBox?>
 
 <BorderPane stylesheets="@style.css"
             xmlns="http://javafx.com/javafx/21" xmlns:fx="http://javafx.com/fxml/1"
@@ -60,6 +61,14 @@
 
             <Label text="Dydžiai *" GridPane.rowIndex="9"/>
             <FlowPane fx:id="sizesPane" hgap="10.0" vgap="6.0" GridPane.columnIndex="1" GridPane.rowIndex="9"/>
+
+            <!-- Requirement 7. The controller adds one CheckBox per caretaker of the chosen company -->
+            <Label text="Prižiūrėtojai" GridPane.rowIndex="10"/>
+            <VBox spacing="4.0" GridPane.columnIndex="1" GridPane.rowIndex="10">
+                <FlowPane fx:id="caretakersPane" hgap="10.0" vgap="6.0"/>
+                <Label text="Nepažymėjus nė vieno, paslaugą gali teikti visi įmonės prižiūrėtojai"
+                       style="-fx-text-fill: #666666;" wrapText="true"/>
+            </VBox>
         </GridPane>
     </center>
 

@@ -289,6 +289,9 @@ public class ReservationService {
         if (caretakerId != null && (caretaker == null || !worksFor(caretaker, reservation.getService()))) {
             throw new InvalidInputException(Map.of("caretakerId", "Prižiūrėtojas nedirba šios paslaugos įmonėje"));
         }
+        if (caretaker != null && !reservation.getService().canBeDoneBy(caretaker)) {
+            throw new InvalidInputException(Map.of("caretakerId", "Prižiūrėtojas nepriskirtas šiai paslaugai"));
+        }
         if (caretaker != null && !availabilityService.isFree(reservation.getService(), caretaker,
                 reservation.getStart(), reservation.getId())) {
             throw new InvalidInputException(Map.of("caretakerId",
@@ -330,6 +333,8 @@ public class ReservationService {
         }
         if (caretakerId != null && (caretaker == null || (service != null && !worksFor(caretaker, service)))) {
             errors.put("caretakerId", "Prižiūrėtojas nedirba šios paslaugos įmonėje");
+        } else if (caretaker != null && service != null && !service.canBeDoneBy(caretaker)) {
+            errors.put("caretakerId", "Prižiūrėtojas nepriskirtas šiai paslaugai");     // requirement 7
         }
         if (errors.isEmpty() && service != null) {
             boolean free = caretaker != null

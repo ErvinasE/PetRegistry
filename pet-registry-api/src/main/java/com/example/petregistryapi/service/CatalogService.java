@@ -5,6 +5,7 @@ import com.example.petregistryapi.dto.CaretakerResponse;
 import com.example.petregistryapi.dto.ServiceRequest;
 import com.example.petregistryapi.dto.ServiceResponse;
 import com.example.petregistryapi.entity.CareService;
+import com.example.petregistryapi.entity.Caretaker;
 import com.example.petregistryapi.entity.Company;
 import com.example.petregistryapi.entity.PetSize;
 import com.example.petregistryapi.entity.Role;
@@ -17,6 +18,7 @@ import com.example.petregistryapi.exception.ForbiddenException;
 import com.example.petregistryapi.exception.InvalidInputException;
 import com.example.petregistryapi.exception.NotFoundException;
 import com.example.petregistryapi.repository.CareServiceRepository;
+import com.example.petregistryapi.repository.CaretakerRepository;
 import com.example.petregistryapi.repository.CompanyRepository;
 import com.example.petregistryapi.repository.ReservationRepository;
 import com.example.petregistryapi.repository.ReviewRepository;
@@ -48,10 +50,13 @@ public class CatalogService {
     private final ReviewRepository reviewRepository;
     private final AvailabilityService availabilityService;
     private final CaretakerService caretakerService;
+    private final CaretakerRepository caretakerRepository;
 
     public CatalogService(CareServiceRepository serviceRepository, CompanyRepository companyRepository,
                           ReservationRepository reservationRepository, ReviewRepository reviewRepository,
-                          AvailabilityService availabilityService, CaretakerService caretakerService) {
+                          AvailabilityService availabilityService, CaretakerService caretakerService,
+                          CaretakerRepository caretakerRepository) {
+        this.caretakerRepository = caretakerRepository;
         this.serviceRepository = serviceRepository;
         this.companyRepository = companyRepository;
         this.reservationRepository = reservationRepository;
@@ -95,9 +100,12 @@ public class CatalogService {
         return toResponse(findVisible(actor, id), null, null);
     }
 
-    // Who can do this service: the caretakers of its company (contact data only for those who may see it)
+    // Who can do this service: the caretakers of its company that may do it (requirement 7: the assigned ones,
+    // or all of them when nobody is assigned). Contact data only for those who may see it.
     public List<CaretakerResponse> caretakers(AuthUser actor, int serviceId) {
-        return findVisible(actor, serviceId).getCompany().getCaretakers().stream()
+        CareService service = findVisible(actor, serviceId);
+        return service.getCompany().getCaretakers().stream()
+                .filter(service::canBeDoneBy)
                 .map(c -> caretakerService.toResponse(actor, c))
                 .toList();
     }
@@ -120,9 +128,9 @@ public class CatalogService {
             }
             company = actor.companyId() == null ? null : companyRepository.findById(actor.companyId()).orElse(null);
         }
-        validate(request, company);
+        List<Caretaker> caretakers = validate(request, company);
         CareService service = new CareService();
-        apply(service, request);
+        apply(service, request, caretakers);
         service.setCompany(company);
         service.setStatus(ServiceStatus.ACTIVE);
         return toResponse(serviceRepository.save(service), null, null);
@@ -138,8 +146,11 @@ public class CatalogService {
             actor.requireAdmin();
             company = companyRepository.findById(request.companyId()).orElse(null);
         }
-        validate(request, company);
-        apply(service, request);
+        List<Caretaker> caretakers = validate(request, company);
+        if (caretakers == null && company != service.getCompany()) {
+            caretakers = List.of();     // moved to another company: the old company's caretakers can't stay assigned
+        }
+        apply(service, request, caretakers);
         service.setCompany(company);
         return toResponse(service, null, null);
     }
@@ -259,7 +270,8 @@ public class CatalogService {
     }
 
     // The rules of the desktop ServiceService.validate (the simple ones are on the ServiceRequest record).
-    private void validate(ServiceRequest request, Company company) {
+    // Returns the assigned caretakers read from caretakerIds, or null when the request did not send caretakerIds.
+    private List<Caretaker> validate(ServiceRequest request, Company company) {
         Map<String, String> errors = new LinkedHashMap<>();
         int minutes = request.durationMinutes() == null ? 0 : request.durationMinutes();
         if (request.durationMinutes() != null && (minutes < 15 || minutes > 1440 || minutes % 15 != 0)) {
@@ -268,12 +280,30 @@ public class CatalogService {
         if (company == null) {
             errors.put("companyId", "Pasirinkite įmonę");
         }
+        List<Caretaker> caretakers = null;
+        if (request.caretakerIds() != null) {
+            boolean hasNull = request.caretakerIds().contains(null);
+            caretakers = hasNull ? List.of() : caretakerRepository.findAllById(request.caretakerIds());
+            // every id must be a caretaker, and every caretaker must work for this company
+            boolean allFound = !hasNull && caretakers.size() == request.caretakerIds().size();
+            boolean sameCompany = company != null && caretakers.stream().allMatch(c ->
+                    c.getCompany() != null && c.getCompany().getId().equals(company.getId()));
+            if (!allFound || !sameCompany) {
+                errors.put("caretakerIds", "Priskirti galima tik šios įmonės prižiūrėtojus");
+            }
+        }
         if (!errors.isEmpty()) {
             throw new InvalidInputException(errors);
         }
+        return caretakers;
     }
 
-    private void apply(CareService service, ServiceRequest request) {
+    // caretakers == null: keep the ones the service has (the request did not send caretakerIds)
+    private void apply(CareService service, ServiceRequest request, List<Caretaker> caretakers) {
+        if (caretakers != null) {
+            service.getCaretakers().clear();
+            service.getCaretakers().addAll(caretakers);
+        }
         service.setTitle(request.title());
         service.setDescription(UserRules.blankToNull(request.description()));
         service.setType(request.type());

@@ -68,6 +68,16 @@ CREATE TABLE service_sizes (
     CONSTRAINT fk_sz_service FOREIGN KEY (service_id) REFERENCES services(id) ON DELETE CASCADE
 ) ENGINE=InnoDB;
 
+-- Service.caretakers: the caretakers assigned to a service (requirement 7).
+-- No rows for a service = any caretaker of its company may do it.
+CREATE TABLE service_caretakers (
+    service_id   INT NOT NULL,
+    caretaker_id INT NOT NULL,
+    PRIMARY KEY (service_id, caretaker_id),
+    CONSTRAINT fk_sc_service   FOREIGN KEY (service_id)   REFERENCES services(id) ON DELETE CASCADE,
+    CONSTRAINT fk_sc_caretaker FOREIGN KEY (caretaker_id) REFERENCES users(id)    ON DELETE CASCADE
+) ENGINE=InnoDB;
+
 CREATE TABLE pets (
     id          INT AUTO_INCREMENT PRIMARY KEY,
     owner_id    INT NOT NULL,
@@ -277,6 +287,10 @@ INSERT INTO service_sizes (service_id, size) VALUES
     (3, 'SMALL'), (3, 'MEDIUM'), (3, 'LARGE'),
     (4, 'SMALL'), (4, 'MEDIUM'), (4, 'LARGE'),
     (5, 'SMALL'), (5, 'MEDIUM');
+
+-- Tomas (4) is assigned to the grooming service (2). The other services have no rows,
+-- so any caretaker of their company may do them.
+INSERT INTO service_caretakers (service_id, caretaker_id) VALUES (2, 4);
 
 -- One reservation per status. end_at = start_at + the service's duration; price copied from the service.
 -- TIMESTAMP(date, '10:00:00') = that day at 10:00.
