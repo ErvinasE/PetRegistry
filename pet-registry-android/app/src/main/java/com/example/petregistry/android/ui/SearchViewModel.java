@@ -60,12 +60,14 @@ public class SearchViewModel extends ViewModel {
         put(q, "minRating", minRating == null ? null : String.valueOf(minRating));
         put(q, "date", date == null ? null : date.toString());
         put(q, "time", date == null || time == null ? null : DateTimeFormatter.ISO_LOCAL_TIME.format(time));
-        if (useLocation && lat != null && lng != null) {
+        boolean hasPosition = useLocation && lat != null && lng != null;
+        if (hasPosition) {
             put(q, "lat", String.valueOf(lat));
             put(q, "lng", String.valueOf(lng));
             put(q, "maxDistanceKm", maxDistanceKm == null ? null : String.valueOf(maxDistanceKm));
         }
-        put(q, "sort", sort);
+        // The server refuses "sort by distance" without a position, so do not ask for it until we have one
+        put(q, "sort", "distance".equals(sort) && !hasPosition ? null : sort);
         put(q, "dir", ascending ? "asc" : "desc");
         return q;
     }

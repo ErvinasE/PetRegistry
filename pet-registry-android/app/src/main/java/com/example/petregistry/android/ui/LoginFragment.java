@@ -1,5 +1,8 @@
 package com.example.petregistry.android.ui;
 
+import android.Manifest;
+import android.content.pm.PackageManager;
+import android.os.Build;
 import android.os.Bundle;
 import android.text.InputType;
 import android.view.LayoutInflater;
@@ -7,6 +10,8 @@ import android.view.View;
 import android.view.ViewGroup;
 import android.widget.EditText;
 
+import androidx.activity.result.ActivityResultLauncher;
+import androidx.activity.result.contract.ActivityResultContracts;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 
@@ -24,6 +29,11 @@ import com.example.petregistry.android.net.ApiError;
 public class LoginFragment extends BaseFragment {
 
     private FragmentLoginBinding b;
+
+    // Shows the system "Allow?" window. It must be created here, before the screen starts.
+    // The answer is ignored: after "Don't allow" the login just shows "cannot connect".
+    private final ActivityResultLauncher<String> networkPermission =
+            registerForActivityResult(new ActivityResultContracts.RequestPermission(), granted -> { });
 
     @Override
     protected String screenTitle() {
@@ -47,6 +57,19 @@ public class LoginFragment extends BaseFragment {
             login();
             return true;
         });
+        askLocalNetwork();
+    }
+
+    /** Android 17 (API 37) and newer block local network addresses until the user allows it. */
+    private void askLocalNetwork() {
+        // Older Android has no such permission. "localhost" (used by the UI tests) does not need it.
+        if (Build.VERSION.SDK_INT < 37 || backend().baseUrl().contains("localhost")) {
+            return;
+        }
+        if (requireContext().checkSelfPermission(Manifest.permission.ACCESS_LOCAL_NETWORK)
+                != PackageManager.PERMISSION_GRANTED) {
+            networkPermission.launch(Manifest.permission.ACCESS_LOCAL_NETWORK);
+        }
     }
 
     private void login() {

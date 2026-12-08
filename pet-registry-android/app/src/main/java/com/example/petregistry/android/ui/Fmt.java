@@ -57,6 +57,20 @@ public final class Fmt {
     }
 
     public static String duration(Context c, int minutes) {
-        return c.getString(R.string.duration_format, minutes);
+        int minutesPerDay = 24 * 60;
+        // Only whole days become "para"; anything else (60, 120, 1500) stays in minutes
+        if (minutes == 0 || minutes % minutesPerDay != 0) {
+            return c.getString(R.string.duration_format, minutes);
+        }
+        int days = minutes / minutesPerDay;
+        int last = days % 10;
+        boolean isElevenToNineteen = days % 100 >= 11 && days % 100 <= 19;
+        if (last == 1 && !isElevenToNineteen) {
+            return c.getString(R.string.duration_day_one, days);        // 1, 21 para
+        }
+        if (last >= 2 && !isElevenToNineteen) {
+            return c.getString(R.string.duration_day_few, days);        // 2-9, 22 paros
+        }
+        return c.getString(R.string.duration_day_many, days);           // 10-20, 30 parų
     }
 }

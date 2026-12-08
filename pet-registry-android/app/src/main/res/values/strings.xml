@@ -107,5 +107,9 @@
     <string name="rating_format">%1$.1f ★</string>
     <string name="price_format">%1$s €</string>
     <string name="duration_format">%1$d min.</string>
+    <!-- Lithuanian word forms: 1 para, 2 paros, 10 parų -->
+    <string name="duration_day_one">%1$d para</string>
+    <string name="duration_day_few">%1$d paros</string>
+    <string name="duration_day_many">%1$d parų</string>
     <string name="distance_format">%1$.1f km</string>
 </resources>
