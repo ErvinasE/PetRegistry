@@ -13,6 +13,11 @@ public interface CommentRepository {
 
     Optional<ProviderComment> findById(int id);
 
+    ProviderComment create(ProviderComment comment);
+
+    /** Saves a new text (body and editedAt). */
+    void update(ProviderComment comment);
+
     /** Hides the text, keeps the replies. */
     void setRemoved(int id, boolean removed);
 

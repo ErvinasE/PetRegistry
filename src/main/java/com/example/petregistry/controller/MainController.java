@@ -102,14 +102,15 @@ public class MainController {
 
     /**
      * What each role sees (requirements 2 and 3): the administrator sees every tab. A company manager sees
-     * only Įmonės (his own), Paslaugos, Kalendorius and Rezervacijos, and the services only show his company's data.
+     * only Įmonės (his own), Paslaugos, Kalendorius, Rezervacijos and Komentarai (his company's profiles),
+     * and the services only show his company's data.
      */
     private void applyRole() {
         boolean admin = CurrentUser.isAdmin();
         List<Tab> tabs = admin
                 ? List.of(usersTabItem, companiesTabItem, servicesTabItem, petsTabItem, reservationsTabItem,
                 calendarTabItem, commentsTabItem)
-                : List.of(companiesTabItem, servicesTabItem, calendarTabItem, reservationsTabItem);
+                : List.of(companiesTabItem, servicesTabItem, calendarTabItem, reservationsTabItem, commentsTabItem);
         companiesTabController.applyRole(admin);
         tabPane.getTabs().setAll(tabs);
         tabPane.getSelectionModel().selectFirst();

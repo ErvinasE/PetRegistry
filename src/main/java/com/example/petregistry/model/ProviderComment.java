@@ -62,6 +62,29 @@ public class ProviderComment extends BaseEntity {
         return editedAt;
     }
 
+    /** An answer belongs to the same profile as the comment it answers. */
+    public void answer(ProviderComment parent) {
+        this.parent = parent;
+        this.caretaker = parent.caretaker;
+        this.company = parent.company;
+    }
+
+    public void setAuthor(User author) {
+        this.author = author;
+    }
+
+    public void setBody(String body) {
+        this.body = body;
+    }
+
+    public void setEditedAt(LocalDateTime editedAt) {
+        this.editedAt = editedAt;
+    }
+
+    public boolean isEdited() {
+        return editedAt != null;
+    }
+
     public void setRemoved(boolean removed) {
         this.removed = removed;
     }

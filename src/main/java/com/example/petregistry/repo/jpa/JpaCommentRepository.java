@@ -24,6 +24,17 @@ public class JpaCommentRepository implements CommentRepository {
     }
 
     @Override
+    public ProviderComment create(ProviderComment comment) {
+        JpaManager.run(s -> s.persist(comment));
+        return comment;
+    }
+
+    @Override
+    public void update(ProviderComment comment) {
+        JpaManager.run(s -> s.merge(comment));
+    }
+
+    @Override
     public void setRemoved(int id, boolean removed) {
         JpaManager.run(s -> {
             ProviderComment comment = s.find(ProviderComment.class, id);
