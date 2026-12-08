@@ -4,6 +4,7 @@ import com.example.petregistry.model.PetOwner;
 import com.example.petregistry.model.Reservation;
 import com.example.petregistry.model.ReservationStatus;
 import com.example.petregistry.service.BusinessRuleException;
+import com.example.petregistry.service.CurrentUser;
 import com.example.petregistry.service.MessageService;
 import com.example.petregistry.service.ReservationService;
 import com.example.petregistry.service.UserService;
@@ -12,6 +13,7 @@ import com.example.petregistry.util.Dialogs;
 import com.example.petregistry.util.Formats;
 import javafx.beans.property.SimpleStringProperty;
 import javafx.fxml.FXML;
+import javafx.scene.control.Button;
 import javafx.scene.control.ComboBox;
 import javafx.scene.control.DatePicker;
 import javafx.scene.control.TableColumn;
@@ -53,6 +55,7 @@ public class ReservationsTabController {
     @FXML private TableColumn<Reservation, String> serviceColumn;
     @FXML private TableColumn<Reservation, String> caretakerColumn;
     @FXML private TableColumn<Reservation, String> unreadColumn;
+    @FXML private Button deleteButton;
 
     @FXML
     private void initialize() {
@@ -97,8 +100,10 @@ public class ReservationsTabController {
     /** Reloads the owner list and the table (keeping the filter). MainController calls it when the tab opens. */
     public void refresh() {
         PetOwner chosen = ownerFilter.getValue();
-        ownerFilter.getItems().setAll(userService.findOwners());
+        // an administrator filters by any owner, a manager only by his own clients (requirement 3)
+        ownerFilter.getItems().setAll(CurrentUser.isAdmin() ? userService.findOwners() : reservationService.ownClients());
         ownerFilter.setValue(ownerFilter.getItems().contains(chosen) ? chosen : null);
+        deleteButton.setDisable(!CurrentUser.isAdmin());
         loadTable();
     }
 

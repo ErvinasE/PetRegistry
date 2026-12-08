@@ -144,6 +144,10 @@ public class ReservationService {
             throw new InvalidInputException(Map.of("ownerId", "Pasirinkite šeimininką"));
         }
         PetOwner owner = findOwner(ownerId);
+        // Requirement 3: a blocked user can't create new reservations, also not through an administrator
+        if (owner.isBlocked()) {
+            throw new InvalidInputException(Map.of("ownerId", "Šeimininkas užblokuotas: naujų rezervacijų kurti negalima"));
+        }
         Pet pet = petRepository.findById(request.petId()).orElse(null);
         CareService service = serviceRepository.findById(request.serviceId()).orElse(null);
         Caretaker caretaker = findCaretakerOrNull(request.caretakerId());

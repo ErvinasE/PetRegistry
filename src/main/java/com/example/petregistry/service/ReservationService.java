@@ -14,6 +14,7 @@ import com.example.petregistry.repo.Repositories;
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.util.Comparator;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -43,6 +44,15 @@ public class ReservationService {
         return Repositories.reservations().findByService(service.getId());
     }
 
+    /** The pet owners who booked a service the user may see (for a manager: his own company's clients), by name. */
+    public List<PetOwner> ownClients() {
+        return findAll().stream()
+                .map(Reservation::getOwner)
+                .distinct()
+                .sorted(Comparator.comparing(PetOwner::getFullName))
+                .toList();
+    }
+
     private static List<Reservation> limitToOwn(List<Reservation> reservations) {
         Integer own = CurrentUser.scopeCompanyId();
         return own == null ? reservations : reservations.stream()
@@ -68,9 +78,13 @@ public class ReservationService {
         Repositories.reservations().update(reservation);
     }
 
-    /** Rule: delete its reviews, then the reservation, then refresh the averages those reviews affected. */
+    /**
+     * Rule: delete its reviews, then the reservation, then refresh the averages those reviews affected.
+     * Only the administrator (the same as the REST API): a manager could otherwise erase a service's history
+     * and then delete a service that had reservations (requirement 7). A manager cancels or rejects instead.
+     */
     public void delete(Reservation reservation) {
-        requireOwnCompany(reservation);
+        CurrentUser.requireAdmin();
         // The photo FILES lie on the REST server disk. Deleting the row here would leave them there forever.
         if (!Repositories.reports().photos(reservation.getId()).isEmpty()) {
             throw new BusinessRuleException("Rezervacijos pašalinti negalima: prie jos pridėtos nuotraukos "
@@ -138,6 +152,9 @@ public class ReservationService {
 
         if (owner == null) {
             errors.put("owner", "Pasirinkite šeimininką");
+        } else if (reservation.isNew() && owner.isBlocked()) {
+            // requirement 3: a blocked user can't create new reservations (his old ones can still be handled)
+            errors.put("owner", "Šeimininkas užblokuotas: naujų rezervacijų kurti negalima");
         }
 
         if (pet == null) {

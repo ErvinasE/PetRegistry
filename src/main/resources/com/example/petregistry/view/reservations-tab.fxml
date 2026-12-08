@@ -85,7 +85,8 @@
             </padding>
             <Button onAction="#onNew" text="Nauja"/>
             <Button onAction="#onEdit" text="Redaguoti"/>
-            <Button onAction="#onDelete" text="Šalinti"/>
+            <!-- Administrator only: a manager cancels or rejects, so the service history stays -->
+            <Button fx:id="deleteButton" onAction="#onDelete" text="Šalinti"/>
             <Button fx:id="statusButton" onAction="#onChangeStatus" text="Keisti būseną"/>
             <Button onAction="#onMessages" text="Žinutės"/>
             <Button onAction="#onReport" text="Ataskaita"/>
