@@ -20,12 +20,17 @@ There is no `module-info.java` any more (Hibernate runs on the classpath), so al
 
 **Login:** the program asks for a login first. Only an **administrator** and a **company manager** may use the desktop app.
 Logins: `admin` / `admin123`, or `rasa` / `Slaptazodis1` (manager of Letenėlė); all accounts are in `demo-accounts.txt`. A manager sees only the services,
-caretakers and reservations of his own company, and has no Vartotojai, Gyvūnai or Komentarai tabs.
+caretakers and reservations of his own company, and has no Vartotojai or Gyvūnai tabs. On Komentarai he sees the comments
+about his company and its caretakers and answers them.
 The menu **Duomenų bazė → Pakeisti duomenų bazę…** connects to another database and asks for the login again.
 
 **New tabs and buttons:** **Kalendorius** (work hours, breaks, vacations,
-how many animals at once, company days off), **Komentarai** (admin: hide or delete public comments), and on Rezervacijos the
-buttons **Žinutės** (chat) and **Ataskaita** (what the caretaker wrote, read only).
+how many animals at once, company days off), **Komentarai** (answer comments, edit your own; admin also hides or deletes), and on Rezervacijos the
+buttons **Žinutės** (chat; the column „Naujos žinutės“ and bold rows show unread messages) and **Ataskaita** (what the caretaker
+wrote; the admin can correct it and delete an incident). On Paslaugos: **Rezervacijų istorija** (every reservation of a
+service) and, in the service form, the caretakers who may do the service (none ticked = every caretaker of the company).
+A reservation is checked against the caretaker's calendar when it is saved. Only the admin deletes reservations and
+edits, switches off or deletes reviews (in the reservation form).
 
 **There is no memory mode any more.** All data lives in MySQL. The first window asks for the database address
 (defaults for XAMPP: `jdbc:mysql://localhost:3306/pet_registry`, user `root`, empty password). The program does not start without a connection.
@@ -38,6 +43,8 @@ buttons **Žinutės** (chat) and **Ataskaita** (what the caretaker wrote, read o
    It creates the database `pet_registry` with all tables **and the demo data** (users, companies, services, pets, reservations, reviews).
    (Careful: it deletes an existing `pet_registry` database first.)
 **An old `pet_registry` database must be imported again**: the schema has new tables and columns (calendar, messages, report, comments).
+If you only need the newest table (`service_caretakers`, the caretakers assigned to a service), run the migration instead:
+`C:\xampp\mysql\bin\mysql.exe -u root pet_registry < docs\migrations\001_service_caretakers.sql` (it keeps your data).
 3. Start the app and press **Prisijungti** in the first window (the defaults fit XAMPP). The status bar shows "Prisijungta prie DB".
 
 Everything you change while connected is saved in MySQL and is still there after restarting the app.
@@ -108,13 +115,14 @@ Public (no token): `GET /`, `GET /view/services`, `GET /api/health`, `POST /api/
 | `GET /api/caretakers` `?search&companyId` · `GET /api/caretakers/{id}` | any | Caretakers (with `averageRating`). Username, e-mail and phone only for admin, the caretaker, and the manager of his company |
 | `POST /api/caretakers` · `DELETE /api/caretakers/{id}` | admin | Create / delete |
 | `PUT /api/caretakers/{id}` | admin, or that caretaker | Change (only an admin changes the company) |
-| `GET /api/companies` `?search&city&active` · `GET /api/companies/{id}` | any | Companies (with service / caretaker counts and `averageRating`) |
+| `GET /api/companies` `?search&city&active` · `GET /api/companies/{id}` | any | Companies (with service / caretaker counts, `averageRating` = its own reviews, `providerRating` = with its caretakers' reviews, the same number as `companyRating` in the search) |
 | `POST /api/companies` · `DELETE /api/companies/{id}` | admin | Create / delete |
 | `PUT /api/companies/{id}` | admin, or the manager of it | Change |
 | `PUT, DELETE /api/companies/{id}/caretakers/{caretakerId}` | admin, or the manager of it | Hire (an independent caretaker) / release |
 | `GET /api/services` `?type&companyId&minPrice&maxPrice&title&minDuration&maxDuration&location&status&species&size&city` | any | Services. Owners and caretakers get only bookable ones |
 | `GET /api/services/{id}` · `GET /api/services/{id}/caretakers` | any | One service · who can do it |
-| `POST /api/services` · `PUT, DELETE /api/services/{id}` | admin, or the manager of its company | Create / change / delete (with reservations: only deactivated → 200) |
+| `GET /api/services/{id}/reservations` | admin, or the manager of its company | Reservation history of the service, newest first |
+| `POST /api/services` · `PUT, DELETE /api/services/{id}` | admin, or the manager of its company | Create / change / delete (with reservations: only deactivated → 200). `caretakerIds` = the caretakers assigned to it (only of its company; empty = everybody; left out = keep) |
 | `PATCH /api/services/{id}/availability?temporarilyUnavailable=true` | admin, or the manager of its company | "Temporarily not provided" on / off |
 | `GET /api/pets` `?name&species&ownerId&size&bornFrom&bornTo&minWeight&maxWeight` | any, own part | Admin: all. Owner: own. Caretaker / manager: pets of their reservations |
 | `GET /api/pets/{id}` | admin, owner, or a caretaker / manager of a reservation of it | One pet |
@@ -122,7 +130,7 @@ Public (no token): `GET /`, `GET /view/services`, `GET /api/health`, `POST /api/
 | `GET, POST /api/owners/{ownerId}/pets` | admin, or that owner | The first URLs of the app |
 | `GET /api/reservations` `?status&ownerId&from&to&search&minPrice&maxPrice` | any, own part | Admin: all. Manager: their company's. Caretaker: assigned. Owner: own |
 | `GET /api/reservations/{id}` | admin, or a person of it | One reservation |
-| `POST /api/reservations` | owner, admin | Book (admin gives `ownerId`) |
+| `POST /api/reservations` | owner, admin | Book (admin gives `ownerId`). Not for a blocked owner (400) |
 | `PUT /api/reservations/{id}` | admin, owner (while PENDING) | Change pet, caretaker, start |
 | `DELETE /api/reservations/{id}` | admin | Delete (its reviews go with it) |
 | `PATCH /api/reservations/{id}/status?to=` | person of it | Owner: CANCELLED. Caretaker / manager: all except CANCELLED. Admin: any allowed step |

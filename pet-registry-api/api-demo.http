@@ -243,7 +243,8 @@ Content-Type: application/json
 GET {{host}}/api/companies?city=vilni&active=true
 Authorization: Bearer {{owner}}
 
-### One company (with the number of services and caretakers, and the average rating)
+### One company (with the number of services and caretakers, and the average rating: averageRating = its own reviews,
+### providerRating = together with its caretakers' reviews, the same number as companyRating in the service search)
 GET {{host}}/api/companies/1
 Authorization: Bearer {{owner}}
 
@@ -313,6 +314,10 @@ Authorization: Bearer {{owner}}
 GET {{host}}/api/services/2/caretakers
 Authorization: Bearer {{owner}}
 
+### Reservation history of a service, newest first (admin, or the manager of its company; others -> 403)
+GET {{host}}/api/services/1/reservations
+Authorization: Bearer {{manager}}
+
 ### A manager creates a service for his own company -> 201 (status ACTIVE)
 POST {{host}}/api/services
 Authorization: Bearer {{manager}}
@@ -326,7 +331,8 @@ Content-Type: application/json
   "durationMinutes": 45,
   "location": "PROVIDER_PREMISES",
   "allowedSpecies": ["DOG", "CAT"],
-  "allowedSizes": ["SMALL", "MEDIUM"]
+  "allowedSizes": ["SMALL", "MEDIUM"],
+  "caretakerIds": [4]
 }
 
 > {% client.global.set("demoServiceId", response.body.id); %}
