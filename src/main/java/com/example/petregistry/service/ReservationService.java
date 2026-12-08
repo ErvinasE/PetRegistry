@@ -25,6 +25,7 @@ import static com.example.petregistry.service.Checks.throwIfAny;
 public class ReservationService {
 
     private final ReviewService reviewService = new ReviewService();
+    private final AvailabilityService availability = new AvailabilityService();
 
     /** A manager sees only the reservations of the services of his own company. */
     public List<Reservation> findAll() {
@@ -160,6 +161,20 @@ public class ReservationService {
             errors.put("start", "Pasirinkite pradžios laiką");
         } else if (notStartedYet && !start.isAfter(LocalDateTime.now())) {
             errors.put("start", "Pradžia turi būti ateityje");
+        }
+
+        // The calendar (requirement 8): only for a booking that has not started, and only if the rest is fine.
+        if (notStartedYet && errors.isEmpty()) {
+            Integer self = reservation.isNew() ? null : reservation.getId();
+            if (caretaker != null) {
+                if (!availability.isFree(service, caretaker, start, self)) {
+                    errors.put("caretaker", "Prižiūrėtojas tuo metu nedirba arba užimtas "
+                            + "(darbo laikas, pertrauka, atostogos ar per daug gyvūnų vienu metu)");
+                }
+            } else if (!availability.anyoneFree(service, start, self)) {
+                errors.put("start", "Šiuo laiku paslauga neprieinama "
+                        + "(ne darbo laikas, pertrauka, atostogos arba visi prižiūrėtojai užimti)");
+            }
         }
         throwIfAny(errors);
     }

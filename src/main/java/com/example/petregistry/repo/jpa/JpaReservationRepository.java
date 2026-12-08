@@ -7,6 +7,7 @@ import com.example.petregistry.repo.ReservationRepository;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
+import java.time.LocalDateTime;
 import java.util.List;
 
 /** Reservations with Hibernate. */
@@ -64,6 +65,24 @@ public class JpaReservationRepository extends JpaRepository<Reservation> impleme
     @Override
     public int countByService(int serviceId) {
         return count("r.service.id", serviceId);
+    }
+
+    @Override
+    public int countOverlapping(int caretakerId, LocalDateTime start, LocalDateTime end, Integer ignoreId) {
+        // Two periods overlap when each one starts before the other ends.
+        // ignoreId -1 never matches a real id, so "null" means "ignore nothing".
+        return JpaManager.call(s -> s.createQuery("""
+                        select count(r) from Reservation r
+                        where r.caretaker.id = :c and r.status in (:active)
+                          and r.start < :end and r.end > :start and r.id <> :ignore
+                        """, Long.class)
+                .setParameter("c", caretakerId)
+                .setParameter("active", List.of(ReservationStatus.PENDING, ReservationStatus.CONFIRMED,
+                        ReservationStatus.IN_PROGRESS))
+                .setParameter("start", start)
+                .setParameter("end", end)
+                .setParameter("ignore", ignoreId == null ? -1 : ignoreId)
+                .getSingleResult().intValue());
     }
 
     private static int count(String field, int id) {

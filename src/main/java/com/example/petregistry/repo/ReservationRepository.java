@@ -5,6 +5,7 @@ import com.example.petregistry.model.ReservationStatus;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
+import java.time.LocalDateTime;
 import java.util.List;
 
 public interface ReservationRepository extends Repository<Reservation> {
@@ -32,4 +33,10 @@ public interface ReservationRepository extends Repository<Reservation> {
     int countByCaretaker(int caretakerId);
 
     int countByService(int serviceId);
+
+    /**
+     * How many ACTIVE reservations (PENDING, CONFIRMED, IN_PROGRESS) of the caretaker overlap the period start-end.
+     * ignoreId: a reservation not to count (the one being edited), or null.
+     */
+    int countOverlapping(int caretakerId, LocalDateTime start, LocalDateTime end, Integer ignoreId);
 }
