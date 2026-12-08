@@ -178,6 +178,15 @@ public class ServicesTabController {
         table.getSelectionModel().select(service);
     }
 
+    /** Rezervacijų istorija: every reservation of the selected service, newest first (requirement 7). */
+    @FXML
+    private void onHistory() {
+        Service service = selectedOrWarn();
+        if (service != null) {
+            ServiceHistoryDialog.show(window(), service);
+        }
+    }
+
     private void openForm(Service service) {
         Service saved = ServiceFormController.open(window(), service);
         if (saved != null) {

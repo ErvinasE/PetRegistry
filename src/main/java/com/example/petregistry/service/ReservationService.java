@@ -37,6 +37,12 @@ public class ReservationService {
         return limitToOwn(Repositories.reservations().search(status, ownerId, from, to, text, minPrice, maxPrice));
     }
 
+    /** The history of one service (requirement 7): all its reservations, newest first. A manager: own company only. */
+    public List<Reservation> findByService(Service service) {
+        CurrentUser.requireCompany(service.getCompany());
+        return Repositories.reservations().findByService(service.getId());
+    }
+
     private static List<Reservation> limitToOwn(List<Reservation> reservations) {
         Integer own = CurrentUser.scopeCompanyId();
         return own == null ? reservations : reservations.stream()

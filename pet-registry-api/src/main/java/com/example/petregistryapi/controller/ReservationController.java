@@ -52,6 +52,12 @@ public class ReservationController {
         return reservationService.search(actor, status, ownerId, from, to, search, minPrice, maxPrice);
     }
 
+    // The reservation history of one service (requirement 7). Administrator or the manager of its company.
+    @GetMapping("/services/{serviceId}/reservations")
+    public List<ReservationResponse> forService(AuthUser actor, @PathVariable int serviceId) {
+        return reservationService.findForService(actor, serviceId);
+    }
+
     @GetMapping("/reservations/{id}")
     public ReservationResponse get(AuthUser actor, @PathVariable int id) {
         return reservationService.get(actor, id);

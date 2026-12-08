@@ -103,6 +103,7 @@
             <Button onAction="#onDelete" text="Šalinti"/>
             <!-- The text changes with the selected row: "Laikinai neteikiama" or "Vėl teikti" -->
             <Button fx:id="pauseButton" onAction="#onTogglePaused" text="Laikinai neteikiama"/>
+            <Button onAction="#onHistory" text="Rezervacijų istorija"/>
         </HBox>
     </bottom>
 </BorderPane>

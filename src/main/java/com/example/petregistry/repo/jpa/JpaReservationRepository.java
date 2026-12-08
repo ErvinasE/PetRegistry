@@ -68,6 +68,13 @@ public class JpaReservationRepository extends JpaRepository<Reservation> impleme
     }
 
     @Override
+    public List<Reservation> findByService(int serviceId) {
+        return JpaManager.call(s -> s.createQuery(
+                        "from Reservation r where r.service.id = :id order by r.start desc, r.id desc", Reservation.class)
+                .setParameter("id", serviceId).getResultList());
+    }
+
+    @Override
     public int countOverlapping(int caretakerId, LocalDateTime start, LocalDateTime end, Integer ignoreId) {
         // Two periods overlap when each one starts before the other ends.
         // ignoreId -1 never matches a real id, so "null" means "ignore nothing".

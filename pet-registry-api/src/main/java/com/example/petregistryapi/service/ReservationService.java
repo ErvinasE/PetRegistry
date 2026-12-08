@@ -115,6 +115,19 @@ public class ReservationService {
         return query(status, null, caretakerId, null, from, to, null, null, null);
     }
 
+    // The reservation history of one service (requirement 7): every status, newest first.
+    // Only an administrator or the manager of the service's company may see it.
+    public List<ReservationResponse> findForService(AuthUser actor, int serviceId) {
+        CareService service = serviceRepository.findById(serviceId)
+                .orElseThrow(() -> new NotFoundException("Paslauga nerasta: " + serviceId));
+        if (!actor.isAdmin() && !actor.managesCompany(service.getCompany().getId())) {
+            throw new ForbiddenException("Paslaugos istoriją mato tik administratorius arba šios įmonės vadybininkas");
+        }
+        return reservationRepository.findByServiceIdOrderByStartDesc(serviceId).stream()
+                .map(ReservationResponse::from)
+                .toList();
+    }
+
     // ---------------------------------------------------------------- create / change / delete
 
     // An owner books for himself. An administrator books for any owner (ownerId in the URL or in the body).

@@ -34,6 +34,9 @@ public interface ReservationRepository extends Repository<Reservation> {
 
     int countByService(int serviceId);
 
+    /** Every reservation of the service, newest first (the service's history). */
+    List<Reservation> findByService(int serviceId);
+
     /**
      * How many ACTIVE reservations (PENDING, CONFIRMED, IN_PROGRESS) of the caretaker overlap the period start-end.
      * ignoreId: a reservation not to count (the one being edited), or null.

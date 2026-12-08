@@ -21,6 +21,9 @@ public interface ReservationRepository extends JpaRepository<Reservation, Intege
 
     long countByServiceId(Integer serviceId);
 
+    // The history of a service, newest first (Spring builds the query from the method name)
+    List<Reservation> findByServiceIdOrderByStartDesc(Integer serviceId);
+
     // property path: reservation.service.company.id
     long countByServiceCompanyId(Integer companyId);
 
