@@ -4,6 +4,7 @@ import com.example.petregistry.model.PetOwner;
 import com.example.petregistry.model.Reservation;
 import com.example.petregistry.model.ReservationStatus;
 import com.example.petregistry.service.BusinessRuleException;
+import com.example.petregistry.service.MessageService;
 import com.example.petregistry.service.ReservationService;
 import com.example.petregistry.service.UserService;
 import com.example.petregistry.util.ComboBoxes;
@@ -23,6 +24,7 @@ import javafx.stage.Window;
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.List;
+import java.util.Map;
 import java.util.Objects;
 import java.util.function.Function;
 
@@ -31,6 +33,10 @@ public class ReservationsTabController {
 
     private final ReservationService reservationService = new ReservationService();
     private final UserService userService = new UserService();
+    private final MessageService messageService = new MessageService();
+
+    // reservation id -> unread messages for the logged-in user (requirement 10). Loaded together with the table.
+    private Map<Integer, Long> unread = Map.of();
 
     @FXML private ComboBox<ReservationStatus> statusFilter;
     @FXML private ComboBox<PetOwner> ownerFilter;
@@ -46,6 +52,7 @@ public class ReservationsTabController {
     @FXML private TableColumn<Reservation, String> petColumn;
     @FXML private TableColumn<Reservation, String> serviceColumn;
     @FXML private TableColumn<Reservation, String> caretakerColumn;
+    @FXML private TableColumn<Reservation, String> unreadColumn;
 
     @FXML
     private void initialize() {
@@ -60,10 +67,22 @@ public class ReservationsTabController {
         petColumn.setCellValueFactory(cell -> textOf(cell.getValue(), Reservation::getPet));
         serviceColumn.setCellValueFactory(cell -> textOf(cell.getValue(), Reservation::getService));
         caretakerColumn.setCellValueFactory(cell -> textOf(cell.getValue(), Reservation::getCaretaker));
+        unreadColumn.setCellValueFactory(cell -> {
+            long count = unread.getOrDefault(cell.getValue().getId(), 0L);
+            return new SimpleStringProperty(count == 0 ? "" : "● " + count);
+        });
 
-        // Double-click on a filled row = Redaguoti.
+        // Double-click on a filled row = Redaguoti. A row with unread messages is bold.
         table.setRowFactory(tableView -> {
-            TableRow<Reservation> row = new TableRow<>();
+            TableRow<Reservation> row = new TableRow<>() {
+                @Override
+                protected void updateItem(Reservation reservation, boolean empty) {
+                    super.updateItem(reservation, empty);
+                    // a row object is reused for other reservations, so the style is always set or cleared
+                    boolean hasUnread = !empty && reservation != null && unread.containsKey(reservation.getId());
+                    setStyle(hasUnread ? "-fx-font-weight: bold;" : null);
+                }
+            };
             row.setOnMouseClicked(event -> {
                 if (event.getButton() == MouseButton.PRIMARY && event.getClickCount() == 2 && !row.isEmpty()) {
                     openForm(row.getItem());
@@ -101,6 +120,7 @@ public class ReservationsTabController {
         }
         PetOwner owner = ownerFilter.getValue();
         Integer ownerId = owner == null ? null : owner.getId();
+        unread = messageService.unreadCounts();
         table.getItems().setAll(reservationService.search(statusFilter.getValue(), ownerId, from, to,
                 textFilter.getText(), minPrice, maxPrice));
     }
@@ -172,6 +192,8 @@ public class ReservationsTabController {
         Reservation reservation = selectedOrWarn();
         if (reservation != null) {
             ChatDialog.show(window(), reservation);
+            loadTable();      // the messages are read now, so the unread mark goes away
+            table.getSelectionModel().select(reservation);
         }
     }
 

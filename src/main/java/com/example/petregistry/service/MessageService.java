@@ -3,12 +3,14 @@ package com.example.petregistry.service;
 import com.example.petregistry.model.CompanyManager;
 import com.example.petregistry.model.Message;
 import com.example.petregistry.model.Reservation;
+import com.example.petregistry.model.Role;
 import com.example.petregistry.model.User;
 import com.example.petregistry.repo.Repositories;
 
 import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 
 /**
  * The chat of a reservation (requirement 10).
@@ -21,12 +23,38 @@ public class MessageService {
 
     private static final int MAX_LENGTH = 1000;
 
-    /** Opens the chat: returns the messages, oldest first, and marks the ones for the user as read. */
+    /**
+     * Opens the chat: returns the messages, oldest first, and marks the ones for the user as read.
+     * The messages are loaded BEFORE they are marked, so in the returned list the new ones still have
+     * readAt == null: the dialog uses isUnreadFor() on them to highlight them.
+     * An administrator is nobody's recipient, so his reading marks nothing (the same rule as in the REST API).
+     */
     public List<Message> open(Reservation reservation) {
         requireAccess(reservation);
         User me = CurrentUser.get();
-        Repositories.messages().markRead(reservation.getId(), me.getId());
-        return Repositories.messages().findByReservation(reservation.getId());
+        List<Message> messages = Repositories.messages().findByReservation(reservation.getId());
+        if (!CurrentUser.isAdmin()) {
+            Repositories.messages().markRead(reservation.getId(), me.getId());
+        }
+        return messages;
+    }
+
+    /** Is the message new for the reader: somebody else wrote it, to him or to everybody, and it is not read yet. */
+    public static boolean isUnreadFor(Message message, User reader) {
+        if (reader == null || reader.getRole() == Role.ADMIN || message.getReadAt() != null
+                || message.getSender().getId() == reader.getId()) {
+            return false;
+        }
+        return message.getRecipient() == null || message.getRecipient().getId() == reader.getId();
+    }
+
+    /** reservation id -> number of unread messages for the logged-in user. Empty for an administrator. */
+    public Map<Integer, Long> unreadCounts() {
+        User me = CurrentUser.get();
+        if (me == null || CurrentUser.isAdmin()) {
+            return Map.of();
+        }
+        return Repositories.messages().countUnread(me.getId());
     }
 
     /** The people the user can write to (everybody in the reservation except himself). */

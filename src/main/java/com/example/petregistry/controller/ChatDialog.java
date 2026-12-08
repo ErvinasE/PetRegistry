@@ -23,12 +23,15 @@ import javafx.scene.layout.Priority;
 import javafx.scene.layout.VBox;
 import javafx.stage.Window;
 
+import java.util.HashSet;
 import java.util.List;
 import java.util.Optional;
+import java.util.Set;
 
 /**
  * "Žinutės": the chat of one reservation (requirement 10). A manager writes to the owner, the caretaker or everybody.
  * Opening the chat marks the messages for the user as read. An administrator only reads and deletes.
+ * Messages that were unread are bold, yellow and start with "● NAUJA" until the dialog is closed.
  */
 final class ChatDialog {
 
@@ -45,6 +48,8 @@ final class ChatDialog {
         dialog.setHeaderText(null);
         dialog.getDialogPane().getButtonTypes().add(ButtonType.CLOSE);
 
+        // ids of the messages that were new for the user when the dialog showed them (filled in reload)
+        Set<Integer> highlighted = new HashSet<>();
         ListView<Message> list = new ListView<>();
         list.setPrefSize(560, 300);
         list.setCellFactory(view -> new ListCell<>() {
@@ -53,12 +58,16 @@ final class ChatDialog {
                 super.updateItem(message, empty);
                 if (empty || message == null) {
                     setText(null);
+                    setStyle(null);
                     return;
                 }
+                boolean isNew = highlighted.contains(message.getId());
+                // A cell object is reused for other rows, so the style is always set or cleared here.
+                setStyle(isNew ? "-fx-font-weight: bold; -fx-background-color: #fff3c4;" : null);
                 String to = message.getRecipient() == null ? "visiems" : String.valueOf(message.getRecipient());
                 String state = message.getSender().equals(CurrentUser.get()) ? (message.getReadAt() != null ? " ✓ perskaityta" : "")
                         : "";
-                setText(Formats.dateTime(message.getSentAt()) + "  " + message.getSender() + " → " + to
+                setText((isNew ? "● NAUJA  " : "") + Formats.dateTime(message.getSentAt()) + "  " + message.getSender() + " → " + to
                         + (message.isEdited() ? " (redaguota)" : "") + state + "\n" + message.getBody());
             }
         });
@@ -72,7 +81,17 @@ final class ChatDialog {
         Button edit = new Button("Redaguoti");
         Button delete = new Button("Šalinti");
 
-        Runnable reload = () -> list.getItems().setAll(service.open(reservation));
+        // open() returns the messages before marking them read, so the new ones still have readAt == null here.
+        // They stay in "highlighted" until the dialog closes, also after a reload.
+        Runnable reload = () -> {
+            List<Message> messages = service.open(reservation);
+            for (Message message : messages) {
+                if (MessageService.isUnreadFor(message, CurrentUser.get())) {
+                    highlighted.add(message.getId());
+                }
+            }
+            list.getItems().setAll(messages);
+        };
         try {
             List<User> people = service.participants(reservation);
             recipient.getItems().add(EVERYBODY);

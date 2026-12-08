@@ -62,6 +62,8 @@
                 <TableColumn fx:id="petColumn" text="Gyvūnas"/>
                 <TableColumn fx:id="serviceColumn" text="Paslauga"/>
                 <TableColumn fx:id="caretakerColumn" text="Prižiūrėtojas"/>
+                <!-- number of unread messages for the logged-in user (requirement 10) -->
+                <TableColumn fx:id="unreadColumn" text="Naujos žinutės"/>
                 <TableColumn text="Kaina (€)">
                     <cellValueFactory>
                         <PropertyValueFactory property="price"/>

@@ -5,7 +5,9 @@ import com.example.petregistry.model.Message;
 import com.example.petregistry.repo.MessageRepository;
 
 import java.time.LocalDateTime;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 
 public class JpaMessageRepository implements MessageRepository {
@@ -46,5 +48,22 @@ public class JpaMessageRepository implements MessageRepository {
                         """)
                 .setParameter("now", LocalDateTime.now()).setParameter("r", reservationId)
                 .setParameter("u", readerId).executeUpdate());
+    }
+
+    @Override
+    public Map<Integer, Long> countUnread(int readerId) {
+        // One row per reservation: [reservation id, count]. The WHERE is the same as in markRead.
+        List<Object[]> rows = JpaManager.call(s -> s.createQuery("""
+                        select m.reservation.id, count(m) from Message m
+                        where m.readAt is null and m.sender.id <> :u
+                          and (m.recipient is null or m.recipient.id = :u)
+                        group by m.reservation.id
+                        """, Object[].class)
+                .setParameter("u", readerId).getResultList());
+        Map<Integer, Long> counts = new HashMap<>();
+        for (Object[] row : rows) {
+            counts.put((Integer) row[0], (Long) row[1]);
+        }
+        return counts;
     }
 }
