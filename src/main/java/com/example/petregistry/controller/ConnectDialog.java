@@ -1,7 +1,7 @@
 package com.example.petregistry.controller;
 
 import com.example.petregistry.db.DataAccessException;
-import com.example.petregistry.db.DatabaseManager;
+import com.example.petregistry.db.JpaManager;
 import com.example.petregistry.util.Dialogs;
 import javafx.event.ActionEvent;
 import javafx.geometry.Insets;
@@ -17,8 +17,8 @@ import javafx.stage.Window;
 
 import java.util.Optional;
 
-/** Duomenų bazė → Prisijungti…: a small Dialog with URL, user and password, built in code. */
-final class ConnectDialog {
+/** The first window of the program: a small Dialog with URL, user and password, built in code. */
+public final class ConnectDialog {
 
     // XAMPP defaults: MySQL/MariaDB on this computer, port 3306, user "root" with an empty password.
     private static final String DEFAULT_URL = "jdbc:mysql://localhost:3306/pet_registry";
@@ -32,7 +32,7 @@ final class ConnectDialog {
      *
      * @return the URL we connected to, or empty if the user cancelled
      */
-    static Optional<String> show(Window owner) {
+    public static Optional<String> show(Window owner) {
         Dialog<ButtonType> dialog = new Dialog<>();
         dialog.initOwner(owner);
         dialog.setTitle("Prisijungti prie duomenų bazės");
@@ -63,7 +63,7 @@ final class ConnectDialog {
         Node connectButton = dialog.getDialogPane().lookupButton(connect);
         connectButton.addEventFilter(ActionEvent.ACTION, event -> {
             try {
-                DatabaseManager.connect(urlField.getText().trim(), userField.getText().trim(), passwordField.getText());
+                JpaManager.connect(urlField.getText().trim(), userField.getText().trim(), passwordField.getText());
             } catch (DataAccessException e) {
                 Dialogs.error(dialog.getDialogPane().getScene().getWindow(), "Prisijungti nepavyko", e.getMessage());
                 event.consume();

@@ -1,0 +1,111 @@
+<resources>
+    <string name="app_name">Pet Registry</string>
+
+    <!-- general -->
+    <string name="ok">Gerai</string>
+    <string name="cancel">Atšaukti</string>
+    <string name="save">Išsaugoti</string>
+    <string name="delete">Ištrinti</string>
+    <string name="edit">Redaguoti</string>
+    <string name="back">Atgal</string>
+    <string name="close">Uždaryti</string>
+    <string name="refresh">Atnaujinti</string>
+    <string name="send">Siųsti</string>
+    <string name="yes">Taip</string>
+    <string name="no">Ne</string>
+    <string name="any">Bet kuris</string>
+    <string name="none">Nenurodyta</string>
+    <string name="loading">Kraunama…</string>
+    <string name="saved">Išsaugota</string>
+    <string name="deleted">Ištrinta</string>
+    <string name="confirm_delete_title">Ištrinti?</string>
+    <string name="confirm_delete_text">Šio veiksmo atšaukti negalima.</string>
+    <string name="add">Pridėti</string>
+    <string name="error_forbidden">Neturite teisės atlikti šio veiksmo.</string>
+    <string name="error_network">Nepavyko prisijungti prie serverio. Patikrinkite, ar API veikia ir ar adresas teisingas.</string>
+    <string name="error_generic">Įvyko klaida. Bandykite dar kartą.</string>
+    <string name="error_use_desktop">Šis vartotojas naudoja stalinę programą. Mobiliojoje programoje gali prisijungti tik augintinių šeimininkai ir prižiūrėtojai.</string>
+    <string name="error_session_expired">Prisijungimas baigėsi. Prisijunkite iš naujo.</string>
+
+    <!-- login / register -->
+    <string name="login_title">Prisijungimas</string>
+    <string name="login_username">Prisijungimo vardas</string>
+    <string name="login_password">Slaptažodis</string>
+    <string name="login_button">Prisijungti</string>
+    <string name="login_register">Neturite paskyros? Registruotis</string>
+    <string name="login_server">Serveris</string>
+    <string name="login_server_title">Serverio adresas</string>
+    <string name="login_server_hint">Pvz. http://10.0.2.2:8080/</string>
+    <string name="login_required">Įveskite vardą ir slaptažodį</string>
+    <string name="register_title">Registracija</string>
+    <string name="register_intro">Sukuriama augintinio šeimininko paskyra.</string>
+    <string name="register_first_name">Vardas</string>
+    <string name="register_last_name">Pavardė</string>
+    <string name="register_email">El. paštas</string>
+    <string name="register_phone">Telefonas (+370…)</string>
+    <string name="register_address">Adresas</string>
+    <string name="register_button">Registruotis</string>
+    <string name="register_done">Paskyra sukurta. Galite prisijungti.</string>
+
+    <!-- bottom navigation -->
+    <string name="nav_services">Paslaugos</string>
+    <string name="nav_reservations">Rezervacijos</string>
+    <string name="nav_pets">Augintiniai</string>
+    <string name="nav_profile">Profilis</string>
+    <string name="nav_calendar">Kalendorius</string>
+
+    <!-- enums -->
+    <string name="status_pending">Laukiama</string>
+    <string name="status_confirmed">Patvirtinta</string>
+    <string name="status_in_progress">Vykdoma</string>
+    <string name="status_completed">Įvykdyta</string>
+    <string name="status_cancelled">Atšaukta</string>
+    <string name="status_rejected">Atmesta</string>
+
+    <string name="type_veterinary">Veterinarija</string>
+    <string name="type_grooming">Kirpimas ir priežiūra</string>
+    <string name="type_pet_sitting">Gyvūnų priežiūra</string>
+    <string name="type_dog_walking">Šunų vedžiojimas</string>
+    <string name="type_boarding">Gyvūnų viešbutis</string>
+
+    <string name="species_dog">Šuo</string>
+    <string name="species_cat">Katė</string>
+    <string name="species_bird">Paukštis</string>
+    <string name="species_rodent">Graužikas</string>
+    <string name="species_other">Kita</string>
+
+    <string name="size_small">Mažas</string>
+    <string name="size_medium">Vidutinis</string>
+    <string name="size_large">Didelis</string>
+
+    <string name="location_provider_premises">Teikėjo patalpose</string>
+    <string name="location_client_home">Kliento namuose</string>
+    <string name="location_outdoors">Lauke</string>
+
+    <string name="service_status_active">Aktyvi</string>
+    <string name="service_status_temporarily_unavailable">Laikinai neteikiama</string>
+    <string name="service_status_inactive">Neaktyvi</string>
+
+    <string name="role_admin">Administratorius</string>
+    <string name="role_company_manager">Įmonės vadovas</string>
+    <string name="role_caretaker">Prižiūrėtojas</string>
+    <string name="role_pet_owner">Augintinio šeimininkas</string>
+
+    <string name="timeoff_vacation">Atostogos</string>
+    <string name="timeoff_unavailable">Paslaugos neteikiamos</string>
+
+    <string name="day_1">Pirmadienis</string>
+    <string name="day_2">Antradienis</string>
+    <string name="day_3">Trečiadienis</string>
+    <string name="day_4">Ketvirtadienis</string>
+    <string name="day_5">Penktadienis</string>
+    <string name="day_6">Šeštadienis</string>
+    <string name="day_7">Sekmadienis</string>
+    <string name="every_day">Kasdien</string>
+
+    <string name="no_rating">Dar nėra įvertinimų</string>
+    <string name="rating_format">%1$.1f ★</string>
+    <string name="price_format">%1$s €</string>
+    <string name="duration_format">%1$d min.</string>
+    <string name="distance_format">%1$.1f km</string>
+</resources>

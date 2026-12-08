@@ -1,11 +1,12 @@
 package com.example.petregistry;
 
 import com.example.petregistry.controller.MainController;
-import com.example.petregistry.db.DatabaseManager;
+import com.example.petregistry.db.JpaManager;
 import com.example.petregistry.repo.Repositories;
-import com.example.petregistry.service.ReviewService;
+import com.example.petregistry.controller.ConnectDialog;
 import com.example.petregistry.util.Dialogs;
 import javafx.application.Application;
+import javafx.application.Platform;
 import javafx.fxml.FXMLLoader;
 import javafx.scene.Scene;
 import javafx.stage.Stage;
@@ -16,10 +17,12 @@ public class MainApp extends Application {
 
     @Override
     public void start(Stage stage) throws IOException {
-        // The app starts with data in memory; Prisijungti… switches to MySQL.
-        // The averages are computed from the seed reviews once.
-        Repositories.useMemory();
-        new ReviewService().refreshAllAverages();
+        // All data lives in MySQL: the program does not start without a connection.
+        // The tabs read data when they are loaded, so the connection must exist BEFORE main.fxml is loaded.
+        if (!connectToDatabase()) {
+            Platform.exit();
+            return;
+        }
 
         // Safety net: an uncaught error becomes an error alert instead of a stack trace.
         Thread.currentThread().setUncaughtExceptionHandler((thread, error) ->
@@ -36,15 +39,35 @@ public class MainApp extends Application {
             }
         });
 
+        // Nobody sees the main window before logging in (requirement 2).
+        if (!controller.login()) {
+            Platform.exit();
+            return;
+        }
         stage.setTitle("Pet Registry");
         stage.setScene(scene);
         stage.show();
     }
 
+    /** Asks for the database address until the connection works. @return false if the user gave up */
+    private static boolean connectToDatabase() {
+        while (true) {
+            if (ConnectDialog.show(null).isEmpty()) {
+                return false;
+            }
+            try {
+                Repositories.useDatabase();
+                return true;
+            } catch (RuntimeException e) {
+                Dialogs.error(null, "Duomenų bazės klaida", messageOf(e));
+            }
+        }
+    }
+
     /** JavaFX calls this once when the app closes (Išeiti, the window's X). Never leave a connection open. */
     @Override
     public void stop() {
-        DatabaseManager.disconnect();
+        JpaManager.disconnect();
     }
 
     /** The most useful text of an error: the first readable message in the cause chain wins, else the deepest. */

@@ -27,8 +27,12 @@
                 <!-- LAB2: only one of the two is enabled at a time (MainController switches them) -->
                 <Menu text="Duomenų bazė">
                     <items>
-                        <MenuItem fx:id="connectItem" text="Prisijungti…" onAction="#onConnect"/>
-                        <MenuItem fx:id="disconnectItem" text="Atsijungti" disable="true" onAction="#onDisconnect"/>
+                        <MenuItem fx:id="changeDatabaseItem" text="Pakeisti duomenų bazę…" onAction="#onChangeDatabase"/>
+                    </items>
+                </Menu>
+                <Menu text="Paskyra">
+                    <items>
+                        <MenuItem fx:id="switchUserItem" text="Keisti naudotoją…" onAction="#onSwitchUser"/>
                     </items>
                 </Menu>
                 <Menu text="Pagalba">

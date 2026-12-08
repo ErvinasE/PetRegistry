@@ -1,0 +1,24 @@
+PET REGISTRY - DEMO ACCOUNTS
+============================
+Demo data only (docs/schema.sql). Do not use these passwords anywhere real.
+
+Username   Role                        Password        Company / notes              Desktop app
+---------  --------------------------  --------------  ---------------------------  -----------
+admin      Administrator               admin123        -                            yes
+rasa       Company manager             Slaptazodis1    Letenele (company 1)         yes
+mantas     Company manager             Slaptazodis1    Uodegele (company 2)         yes
+tomas      Caretaker                   Slaptazodis1    Letenele (company 1)         no
+egle       Caretaker                   Slaptazodis1    Uodegele (company 2)         no
+lukas      Caretaker (independent)     Slaptazodis1    no company                   no
+anna       Pet owner                   Slaptazodis1    -                            no
+jonas      Pet owner                   Slaptazodis1    -                            no
+greta      Pet owner                   Slaptazodis1    -                            no
+
+Where they work
+- REST API (http://localhost:8080/api/auth/login): all accounts.
+- Desktop app login: only admin, rasa and mantas. Owners and caretakers are refused (they use the phone app).
+
+Database (XAMPP MySQL)
+- User: root
+- Password: (empty)
+- Database: pet_registry  (import docs/schema.sql; it deletes and recreates the database)

@@ -1,6 +1,12 @@
 package com.example.petregistry.model;
 
+import jakarta.persistence.*;
+
+@Entity
+@DiscriminatorValue("COMPANY_MANAGER")
 public class CompanyManager extends User {
+    @ManyToOne(fetch = FetchType.EAGER)
+    @JoinColumn(name = "company_id")
     private Company company;
 
     @Override

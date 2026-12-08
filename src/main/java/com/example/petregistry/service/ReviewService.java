@@ -72,7 +72,7 @@ public class ReviewService {
         target.setAverageRating(average);
     }
 
-    /** Recalculates every average. Call once after loading data (e.g. after Repositories.useMemory()). */
+    /** Recalculates every average. Call once after loading data (e.g. after connecting). */
     public void refreshAllAverages() {
         for (User user : Repositories.users().findAll()) {
             if (user instanceof Rateable rateable) {

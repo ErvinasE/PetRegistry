@@ -1,0 +1,9 @@
+<resources>
+    <string name="chat_title">Žinutės</string>
+    <string name="chat_to">Kam rašyti</string>
+    <string name="chat_everyone">Visiems rezervacijos dalyviams</string>
+    <string name="chat_hint">Rašykite žinutę</string>
+    <string name="chat_empty">Žinučių dar nėra.</string>
+    <string name="chat_me">Aš</string>
+    <string name="chat_edited">pakeista</string>
+</resources>

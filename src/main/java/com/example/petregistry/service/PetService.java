@@ -30,6 +30,7 @@ public class PetService {
      * Linking comes first: the INSERT needs the owner id.
      */
     public Pet create(Pet pet, PetOwner owner) {
+        CurrentUser.requireAdmin();
         validate(pet, owner);
         owner.addPet(pet);
         Repositories.pets().create(pet);
@@ -38,6 +39,7 @@ public class PetService {
 
     /** If the owner changed, addPet moves the pet away from the old owner. */
     public void update(Pet pet, PetOwner owner) {
+        CurrentUser.requireAdmin();
         validate(pet, owner);
         owner.addPet(pet);
         Repositories.pets().update(pet);
@@ -45,6 +47,7 @@ public class PetService {
 
     /** Rule: a pet with reservations can't be deleted. */
     public void delete(Pet pet) {
+        CurrentUser.requireAdmin();
         int count = Repositories.reservations().countByPet(pet.getId());
         if (count > 0) {
             throw new BusinessRuleException("Gyvūno „" + pet.getName()

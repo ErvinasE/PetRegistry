@@ -1,10 +1,15 @@
 package com.example.petregistry.model;
 
+import jakarta.persistence.*;
 import org.mindrot.jbcrypt.BCrypt;
 
 import java.time.LocalDateTime;
 import java.util.Objects;
 
+@Entity
+@Table(name = "users")
+@Inheritance(strategy = InheritanceType.SINGLE_TABLE)
+@DiscriminatorColumn(name = "role", discriminatorType = DiscriminatorType.STRING)
 public abstract class User extends BaseEntity {
     private String username;
     private String passwordHash;

@@ -1,0 +1,22 @@
+<resources>
+    <string name="rep_title">Paslaugos ataskaita</string>
+    <string name="rep_times">Faktinė pradžia: %1$s\nFaktinė pabaiga: %2$s</string>
+    <string name="rep_read_only">Ataskaitą pildo prižiūrėtojas, kai paslauga vykdoma. Čia ją tik peržiūrite.</string>
+    <string name="rep_actions">Atlikti veiksmai</string>
+    <string name="rep_fed">Gyvūnas pamaitintas</string>
+    <string name="rep_distance">Nueitas atstumas (km)</string>
+    <string name="rep_save">Išsaugoti ataskaitą</string>
+    <string name="rep_photos">Nuotraukos</string>
+    <string name="rep_photo">Paslaugos nuotrauka</string>
+    <string name="rep_no_photos">Nuotraukų dar nėra.</string>
+    <string name="rep_camera">Fotografuoti</string>
+    <string name="rep_gallery">Iš galerijos</string>
+    <string name="rep_uploading">Siunčiama nuotrauka…</string>
+    <string name="rep_uploaded">Nuotrauka išsiųsta</string>
+    <string name="rep_photo_error">Nepavyko paruošti nuotraukos.</string>
+    <string name="rep_no_camera">Kameros paleisti nepavyko. Pasirinkite nuotrauką iš galerijos.</string>
+    <string name="rep_incidents">Incidentai</string>
+    <string name="rep_no_incidents">Incidentų nebuvo.</string>
+    <string name="rep_incident_add">Pranešti apie incidentą</string>
+    <string name="rep_incident_hint">Kas atsitiko?</string>
+</resources>

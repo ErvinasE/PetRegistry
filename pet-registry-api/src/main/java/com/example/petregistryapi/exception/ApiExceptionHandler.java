@@ -23,6 +23,18 @@ public class ApiExceptionHandler {
         return ProblemDetail.forStatusAndDetail(HttpStatus.NOT_FOUND, e.getMessage());
     }
 
+    // No (valid) token, or wrong password
+    @ExceptionHandler(UnauthorizedException.class)
+    public ProblemDetail unauthorized(UnauthorizedException e) {
+        return ProblemDetail.forStatusAndDetail(HttpStatus.UNAUTHORIZED, e.getMessage());
+    }
+
+    // Logged in, but this role may not do it
+    @ExceptionHandler(ForbiddenException.class)
+    public ProblemDetail forbidden(ForbiddenException e) {
+        return ProblemDetail.forStatusAndDetail(HttpStatus.FORBIDDEN, e.getMessage());
+    }
+
     @ExceptionHandler(BusinessRuleException.class)
     public ProblemDetail conflict(BusinessRuleException e) {
         return ProblemDetail.forStatusAndDetail(HttpStatus.CONFLICT, e.getMessage());
@@ -65,6 +77,18 @@ public class ApiExceptionHandler {
     @ExceptionHandler(MissingServletRequestParameterException.class)
     public ProblemDetail missingParameter(MissingServletRequestParameterException e) {
         return ProblemDetail.forStatusAndDetail(HttpStatus.BAD_REQUEST, "Trūksta parametro: " + e.getParameterName());
+    }
+
+    // A picture over the size limit
+    @ExceptionHandler(org.springframework.web.multipart.MaxUploadSizeExceededException.class)
+    public ProblemDetail tooBig(org.springframework.web.multipart.MaxUploadSizeExceededException e) {
+        return withFields(Map.of("file", "Failas per didelis (daugiausia 5 MB)"));
+    }
+
+    // The "file" part of an upload is missing
+    @ExceptionHandler(org.springframework.web.multipart.support.MissingServletRequestPartException.class)
+    public ProblemDetail missingPart(org.springframework.web.multipart.support.MissingServletRequestPartException e) {
+        return withFields(Map.of("file", "Pasirinkite failą"));
     }
 
     // Thrown directly with a status, for example 401 at login

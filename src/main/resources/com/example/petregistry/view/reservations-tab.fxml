@@ -85,6 +85,8 @@
             <Button onAction="#onEdit" text="Redaguoti"/>
             <Button onAction="#onDelete" text="Šalinti"/>
             <Button fx:id="statusButton" onAction="#onChangeStatus" text="Keisti būseną"/>
+            <Button onAction="#onMessages" text="Žinutės"/>
+            <Button onAction="#onReport" text="Ataskaita"/>
         </HBox>
     </bottom>
 </BorderPane>

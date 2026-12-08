@@ -1,16 +1,34 @@
 package com.example.petregistry.model;
 
+import jakarta.persistence.*;
+
 import java.time.LocalDateTime;
 
+@Entity
+@Table(name = "reviews")
 public class Review extends BaseEntity {
     private int rating;
     private String comment;
     private Integer petBehaviorRating;
     private LocalDateTime createdAt = LocalDateTime.now();
     private boolean active = true;
+
+    @ManyToOne(fetch = FetchType.EAGER)
+    @JoinColumn(name = "reservation_id")
     private Reservation reservation;
+
+    @ManyToOne(fetch = FetchType.EAGER)
+    @JoinColumn(name = "author_id")
     private User author;
-    private Rateable target;
+
+    // The target (Rateable) is stored in two columns: a PetOwner / Caretaker, or a Company. Exactly one is filled.
+    @ManyToOne(fetch = FetchType.EAGER)
+    @JoinColumn(name = "target_user_id")
+    private User targetUser;
+
+    @ManyToOne(fetch = FetchType.EAGER)
+    @JoinColumn(name = "target_company_id")
+    private Company targetCompany;
 
     public int getRating() {
         return rating;
@@ -70,11 +88,12 @@ public class Review extends BaseEntity {
     }
 
     public Rateable getTarget() {
-        return target;
+        return targetUser != null ? (Rateable) targetUser : targetCompany;
     }
 
     public void setTarget(Rateable target) {
-        this.target = target;
+        this.targetUser = target instanceof User user ? user : null;
+        this.targetCompany = target instanceof Company company ? company : null;
     }
 
     @Override

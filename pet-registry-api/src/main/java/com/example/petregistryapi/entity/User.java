@@ -47,4 +47,8 @@ public abstract class User {
     public void setFirstName(String firstName) { this.firstName = firstName; }
     public void setLastName(String lastName) { this.lastName = lastName; }
     public void setPhone(String phone) { this.phone = phone; }
+    public void setBlocked(boolean blocked) { this.blocked = blocked; }
+
+    // Each subclass says which role it is (the `role` column holds the same value).
+    public abstract Role getRole();
 }

@@ -1,12 +1,26 @@
 package com.example.petregistry.model;
 
+import jakarta.persistence.*;
+import org.hibernate.annotations.Fetch;
+import org.hibernate.annotations.FetchMode;
+import org.hibernate.annotations.Formula;
+
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 
+@Entity
+@DiscriminatorValue("PET_OWNER")
 public class PetOwner extends User implements Rateable {
     private String address;
-    private final List<Pet> pets = new ArrayList<>();
+
+    // The other side of Pet.owner: no column of its own.
+    @OneToMany(mappedBy = "owner", fetch = FetchType.EAGER)
+    @Fetch(FetchMode.SUBSELECT)
+    private List<Pet> pets = new ArrayList<>();
+
+    // Not a column: the database calculates it from the ACTIVE reviews every time the user is read.
+    @Formula("(select coalesce(avg(r.rating), 0) from reviews r where r.target_user_id = id and r.active = true)")
     private double averageRating;
 
     @Override

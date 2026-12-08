@@ -20,20 +20,22 @@ public class ServiceService {
 
     private static final BigDecimal MAX_PRICE = new BigDecimal("10000");
 
+    /** A manager sees only the services of his own company. */
     public List<Service> findAll() {
-        return Repositories.services().findAll();
+        return search(null, null, null, null, null, null, null, null, null);
     }
 
     public List<Service> search(ServiceType type, Integer companyId, BigDecimal minPrice, BigDecimal maxPrice,
                                 String title, Integer minDuration, Integer maxDuration,
                                 ServiceLocation location, ServiceStatus status) {
-        return Repositories.services().search(type, companyId, minPrice, maxPrice,
+        Integer own = CurrentUser.scopeCompanyId();
+        return Repositories.services().search(type, own != null ? own : companyId, minPrice, maxPrice,
                 title, minDuration, maxDuration, location, status);
     }
 
     /** Only ACTIVE services can be booked (the reservation form's list). */
     public List<Service> findActive() {
-        return Repositories.services().findAll().stream()
+        return findAll().stream()
                 .filter(s -> s.getStatus() == ServiceStatus.ACTIVE)
                 .toList();
     }
@@ -43,6 +45,7 @@ public class ServiceService {
      * Linking comes first: the INSERT needs the company id.
      */
     public Service create(Service service, Company company) {
+        CurrentUser.requireCompany(company);
         validate(service, company);
         company.addService(service);
         Repositories.services().create(service);
@@ -51,6 +54,7 @@ public class ServiceService {
 
     /** If the company changed, addService moves the service away from the old company. */
     public void update(Service service, Company company) {
+        CurrentUser.requireCompany(company);
         validate(service, company);
         company.addService(service);
         Repositories.services().update(service);
@@ -62,6 +66,7 @@ public class ServiceService {
      * @return true if really deleted, false if it was only deactivated (the UI shows an info alert)
      */
     public boolean delete(Service service) {
+        CurrentUser.requireCompany(service.getCompany());
         if (Repositories.reservations().countByService(service.getId()) > 0) {
             service.deactivate();
             Repositories.services().update(service);

@@ -1,17 +1,36 @@
 package com.example.petregistry.model;
 
+import jakarta.persistence.*;
+import org.hibernate.annotations.Fetch;
+import org.hibernate.annotations.FetchMode;
+import org.hibernate.annotations.Formula;
+
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 
+@Entity
+@Table(name = "companies")
 public class Company extends BaseEntity implements Rateable {
     private String name;
     private String companyCode;
     private String city;
     private String address;
     private boolean active = true;
-    private final List<Service> services = new ArrayList<>();
-    private final List<Caretaker> caretakers = new ArrayList<>();
+    private Double latitude;        // optional, for the distance search
+    private Double longitude;
+
+    // The other sides of Service.company and Caretaker.company: no columns of their own.
+    @OneToMany(mappedBy = "company", fetch = FetchType.EAGER)
+    @Fetch(FetchMode.SUBSELECT)
+    private List<Service> services = new ArrayList<>();
+
+    @OneToMany(mappedBy = "company", fetch = FetchType.EAGER)
+    @Fetch(FetchMode.SUBSELECT)
+    private List<Caretaker> caretakers = new ArrayList<>();
+
+    // Not a column: the average of the ACTIVE reviews of the company, calculated by the database.
+    @Formula("(select coalesce(avg(r.rating), 0) from reviews r where r.target_company_id = id and r.active = true)")
     private double averageRating;
 
     public void addService(Service s) {
@@ -88,6 +107,22 @@ public class Company extends BaseEntity implements Rateable {
 
     public void setAddress(String address) {
         this.address = address;
+    }
+
+    public Double getLatitude() {
+        return latitude;
+    }
+
+    public void setLatitude(Double latitude) {
+        this.latitude = latitude;
+    }
+
+    public Double getLongitude() {
+        return longitude;
+    }
+
+    public void setLongitude(Double longitude) {
+        this.longitude = longitude;
     }
 
     public boolean isActive() {

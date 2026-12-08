@@ -1,0 +1,44 @@
+<resources>
+    <string name="reservations_title">Rezervacijos</string>
+    <string name="reservations_empty">Rezervacijų nerasta.</string>
+    <string name="res_filter_status">Būsena</string>
+    <string name="res_filter_date">Data</string>
+    <string name="any_status">Visos būsenos</string>
+    <string name="no_caretaker_yet">prižiūrėtojas dar nepaskirtas</string>
+
+    <string name="res_detail_title">Rezervacija</string>
+    <string name="res_info_pet">Gyvūnas: %1$s</string>
+    <string name="res_info_owner">Šeimininkas: %1$s</string>
+    <string name="res_info_caretaker">Prižiūrėtojas: %1$s</string>
+    <string name="res_info_time">Laikas: %1$s – %2$s</string>
+    <string name="res_info_price">Kaina: %1$s</string>
+    <string name="res_status_changed">Nauja būsena: %1$s</string>
+    <string name="res_reviews">Atsiliepimai</string>
+
+    <string name="act_confirm">Patvirtinti</string>
+    <string name="act_reject">Atmesti</string>
+    <string name="act_start">Pradėti paslaugą</string>
+    <string name="act_complete">Baigti paslaugą</string>
+    <string name="act_edit">Keisti rezervaciją</string>
+    <string name="act_cancel_reservation">Atšaukti rezervaciją</string>
+    <string name="act_cancel_question">Ar tikrai norite atšaukti šią rezervaciją?</string>
+    <string name="act_chat">Žinutės</string>
+    <string name="act_chat_unread">Žinutės (neperskaitytos: %1$d)</string>
+    <string name="act_report">Paslaugos ataskaita ir nuotraukos</string>
+    <string name="act_report_write">Pildyti ataskaitą, nuotraukos</string>
+    <string name="act_profile">Prižiūrėtojo profilis ir komentarai</string>
+    <string name="act_owner_profile">Šeimininko atsiliepimai</string>
+    <string name="act_write_review">Rašyti atsiliepimą</string>
+
+    <!-- review form -->
+    <string name="review_title">Atsiliepimas</string>
+    <string name="review_target">Ką vertinate</string>
+    <string name="review_rating">Įvertinimas (1–5)</string>
+    <string name="review_pet_behavior">Gyvūno elgesys (1–5)</string>
+    <string name="review_comment">Komentaras</string>
+    <string name="review_send">Išsiųsti atsiliepimą</string>
+    <string name="review_sent">Atsiliepimas išsiųstas</string>
+    <string name="review_about">Apie: %1$s</string>
+    <string name="review_pet_behavior_line">gyvūno elgesys %1$s</string>
+    <string name="review_pick_target">Pasirinkite, ką vertinate.</string>
+</resources>

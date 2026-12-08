@@ -1,16 +1,25 @@
 package com.example.petregistry.model;
 
+import jakarta.persistence.*;
+
 import java.time.LocalDate;
 import java.time.Period;
 
+@Entity
+@Table(name = "pets")
 public class Pet extends BaseEntity {
     private String name;
+    @Enumerated(EnumType.STRING)
     private Species species;
+
+    @Enumerated(EnumType.STRING)
     private PetSize size;
     private LocalDate birthDate;
     private double weightKg;
     private String notes;
     private String photoPath;
+    @ManyToOne(fetch = FetchType.EAGER)
+    @JoinColumn(name = "owner_id")
     private PetOwner owner;
 
     /** Age from the birth date until today, or null when the birth date is unknown. */

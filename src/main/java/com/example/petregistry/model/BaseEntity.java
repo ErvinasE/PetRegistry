@@ -1,6 +1,11 @@
 package com.example.petregistry.model;
 
+import jakarta.persistence.*;
+
+@MappedSuperclass
 public abstract class BaseEntity {
+    @Id
+    @GeneratedValue(strategy = GenerationType.IDENTITY)   // MySQL AUTO_INCREMENT makes the id; 0 = not saved yet
     private int id;
 
     public int getId() {

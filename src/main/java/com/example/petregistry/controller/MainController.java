@@ -1,8 +1,11 @@
 package com.example.petregistry.controller;
 
 import com.example.petregistry.db.DataAccessException;
-import com.example.petregistry.db.DatabaseManager;
+import com.example.petregistry.db.JpaManager;
 import com.example.petregistry.repo.Repositories;
+import com.example.petregistry.model.User;
+import com.example.petregistry.service.AuthService;
+import com.example.petregistry.service.CurrentUser;
 import com.example.petregistry.service.ReviewService;
 import com.example.petregistry.util.Dialogs;
 import javafx.application.Platform;
@@ -10,6 +13,7 @@ import javafx.fxml.FXML;
 import javafx.scene.control.*;
 import javafx.stage.Window;
 
+import java.util.List;
 import java.util.Optional;
 
 /** Controller for main.fxml: the menu bar, the tabs and the status bar. */
@@ -29,14 +33,26 @@ public class MainController {
     @FXML private Tab petsTabItem;
     @FXML private Tab reservationsTabItem;
     @FXML private Label statusLabel;
-    @FXML private MenuItem connectItem;
-    @FXML private MenuItem disconnectItem;
+
+    private final AuthService auth = new AuthService();
+    // These two tabs are built in code (no FXML): see CalendarPane and CommentsPane.
+    private final CalendarPane calendarPane = new CalendarPane();
+    private final CommentsPane commentsPane = new CommentsPane();
+    private final Tab calendarTabItem = new Tab("Kalendorius", calendarPane);
+    private final Tab commentsTabItem = new Tab("Komentarai", commentsPane);
+    private String storageText = "Duomenų bazė";
 
     @FXML
     private void initialize() {
+        calendarTabItem.setClosable(false);
+        commentsTabItem.setClosable(false);
         // Tabs share data, so a tab reloads every time it is opened.
         tabPane.getSelectionModel().selectedItemProperty().addListener((observable, oldTab, newTab) -> {
-            if (newTab == usersTabItem) {
+            if (newTab == calendarTabItem) {
+                calendarPane.refresh();
+            } else if (newTab == commentsTabItem) {
+                commentsPane.refresh();
+            } else if (newTab == usersTabItem) {
                 usersTabController.refresh();
             } else if (newTab == companiesTabItem) {
                 companiesTabController.refresh();
@@ -56,50 +72,86 @@ public class MainController {
     }
 
 
-    /** Duomenų bazė → Prisijungti…: connect, switch to JDBC, reload every tab. If reading fails, go back to memory. */
+    // ----------------------------------------------------------------- login
+
+    /**
+     * Shows the login window until somebody logs in. MainApp calls it before the main window opens.
+     *
+     * @return true = logged in, false = the user pressed "Atšaukti" (the program should close)
+     */
+    public boolean login() {
+        Optional<User> user = LoginDialog.show(loginOwner(), auth);
+        if (user.isEmpty()) {
+            return false;
+        }
+        applyRole();
+        return true;
+    }
+
+    private void loginAgain() {
+        auth.logout();
+        if (!login()) {
+            Platform.exit();
+        }
+    }
+
     @FXML
-    private void onConnect() {
-        Optional<String> url = ConnectDialog.show(window());
+    private void onSwitchUser() {
+        loginAgain();
+    }
+
+    /**
+     * What each role sees (requirements 2 and 3): the administrator sees every tab. A company manager sees
+     * only Įmonės (his own), Paslaugos, Kalendorius and Rezervacijos, and the services only show his company's data.
+     */
+    private void applyRole() {
+        boolean admin = CurrentUser.isAdmin();
+        List<Tab> tabs = admin
+                ? List.of(usersTabItem, companiesTabItem, servicesTabItem, petsTabItem, reservationsTabItem,
+                calendarTabItem, commentsTabItem)
+                : List.of(companiesTabItem, servicesTabItem, calendarTabItem, reservationsTabItem);
+        companiesTabController.applyRole(admin);
+        tabPane.getTabs().setAll(tabs);
+        tabPane.getSelectionModel().selectFirst();
+        refreshAllTabs();
+        User user = CurrentUser.get();
+        statusLabel.setText(storageText + "   |   " + user.getFullName() + " (" + user.getRole() + ")");
+    }
+
+    // ----------------------------------------------------------------- database
+
+    /** Duomenų bazė → Pakeisti duomenų bazę…: connect to another database, then log in again (its users differ). */
+    @FXML
+    private void onChangeDatabase() {
+        Optional<String> url = ConnectDialog.show(loginOwner());
         if (url.isEmpty()) {
-            return;
+            return;     // cancelled: the old connection is still open
         }
         try {
             Repositories.useDatabase();
-            refreshAllTabs();
         } catch (DataAccessException e) {
-            useMemory();
-            Dialogs.error(window(), "Duomenų bazės klaida", e.getMessage()
-                    + "\nAr įkėlėte docs/schema.sql? Dirbama su duomenimis atmintyje.");
+            Dialogs.error(loginOwner(), "Duomenų bazės klaida", e.getMessage());
             return;
         }
-        statusLabel.setText("Prisijungta prie DB: " + url.get());
-        connectItem.setDisable(true);
-        disconnectItem.setDisable(false);
+        storageText = "Prisijungta prie DB: " + url.get();
+        loginAgain();
     }
 
-    /** Duomenų bazė → Atsijungti: close the connection and go back to fresh in-memory data. */
-    @FXML
-    private void onDisconnect() {
-        useMemory();
-    }
-
-    private void useMemory() {
-        DatabaseManager.disconnect();
-        Repositories.useMemory();
-        new ReviewService().refreshAllAverages();
-        refreshAllTabs();
-        statusLabel.setText("Duomenys atmintyje");
-        connectItem.setDisable(false);
-        disconnectItem.setDisable(true);
-    }
-
-    /** After a storage switch, every tab must reload: their tables still hold objects from the old storage. */
+    /** After a login, every visible tab must reload: their tables still hold objects of the old data. */
     private void refreshAllTabs() {
-        usersTabController.refresh();
-        companiesTabController.refresh();
-        servicesTabController.refresh();
-        petsTabController.refresh();
-        reservationsTabController.refresh();
+        refreshIfShown(usersTabItem, usersTabController::refresh);
+        refreshIfShown(companiesTabItem, companiesTabController::refresh);
+        refreshIfShown(servicesTabItem, servicesTabController::refresh);
+        refreshIfShown(petsTabItem, petsTabController::refresh);
+        refreshIfShown(reservationsTabItem, reservationsTabController::refresh);
+        refreshIfShown(calendarTabItem, calendarPane::refresh);
+        refreshIfShown(commentsTabItem, commentsPane::refresh);
+    }
+
+    private void refreshIfShown(Tab tab, Runnable refresh) {
+        if (tabPane.getTabs().contains(tab)) {
+            refresh.run();
+        }
     }
 
     /** Pagalba → Apie */
@@ -129,6 +181,12 @@ public class MainController {
 
     /** The main window, owner of the alerts. */
     private Window window() {
-        return statusLabel.getScene().getWindow();
+        return statusLabel.getScene() == null ? null : statusLabel.getScene().getWindow();
+    }
+
+    /** The owner of the login dialogs: null before the main window is shown (the dialog then stands alone). */
+    private Window loginOwner() {
+        Window window = window();
+        return window != null && window.isShowing() ? window : null;
     }
 }

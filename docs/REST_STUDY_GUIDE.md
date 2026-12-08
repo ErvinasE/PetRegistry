@@ -15,6 +15,7 @@ The plan is in `rest_implementation.md`. All SQL and error examples below come f
 8. [Learning plan](#8-learning-plan)
 9. [Defense questions](#9-defense-questions)
 10. [Honest notes: limits and differences](#10-honest-notes-limits-and-differences)
+11. [Login and roles](#11-login-and-roles)
 
 ---
 
@@ -49,6 +50,7 @@ MySQL pet_registry  ◄── JavaFX desktop app (JDBC)
 | `entity/` | one class per table | your desktop `model` package |
 | `dto/` | shapes of the JSON | TypeScript `interface` for a request or response |
 | `exception/` | errors and how they become JSON | an error-handling middleware |
+| `security/` | login token, the check before every request | an Express auth middleware |
 
 ### Check it yourself
 
@@ -393,8 +395,9 @@ reveal that the reservation exists.
 
 <details><summary>Is that secure?</summary>
 
-No. The client chooses the id in the URL, so it can simply write 7. It prevents mistakes, not attacks. Real security
-needs a token that proves who is calling (Spring Security).
+Now yes, in the way that matters here. Before the login was added, the client chose the id in the URL, so it could
+simply write 7. Now every request carries a signed token. The server finds the user from the token (not from the URL)
+and the checks use that user. Writing 7 in the URL while logged in as owner 8 gives 403 or 404. See part 11.
 </details>
 
 <details><summary>What happens if saving fails halfway through deleting an owner?</summary>
@@ -445,11 +448,11 @@ parameter. In `POST /api/owners`, the JSON is the request body. Section 2 of `ap
 
 ### Known limits
 
-- **No real security.** Any client can call any endpoint, also a blocked user's.
-- `GET /api/services/{id}/caretakers` returns the caretaker's username, e-mail and phone, and includes blocked
-  caretakers. A smaller DTO would be better.
-- Booking checks that the service is `ACTIVE`, but not that its company is active. The service list hides such
-  services, but a direct `POST` would accept one. (The plan's rule only names the service status.)
+- **Security is simple on purpose** (part 11): a signed token, no refresh tokens, no logout (a token works until it
+  expires, or until the user is blocked or deleted), no limit on wrong passwords, no HTTPS. Fine for a lab, not for
+  a real service.
+- Anybody who is logged in can read the caretaker list, and it includes the caretaker's username, e-mail and phone,
+  also for blocked caretakers. A smaller DTO would be better.
 - Nothing stops two bookings for the same caretaker at the same time (the desktop app doesn't either).
 - Two status changes at exactly the same moment are not protected; the later one wins.
 - `PUT` replaces the whole object: a field you leave out is emptied. Example: no `companyId` makes a caretaker
@@ -467,7 +470,109 @@ parameter. In `POST /api/owners`, the JSON is the request body. Section 2 of `ap
   Android.
 - All tests used a temporary database, so your `pet_registry` data was not changed.
 
+### Added after R9 (part 11)
+
+The API now has the same capabilities as the desktop app, and a login with roles. Tested with a script that calls the
+real HTTP endpoints as every role (350 checks, all passed), and by running every request of `api-demo.http`.
+Not tested: Android, and clicking in the desktop window.
+
+Differences from the desktop app, on purpose:
+- The desktop app has no login, so every window user is "administrator". The API has four roles (see the README table).
+- A caretaker can only be **hired** by a company if they have no company. The desktop list shows only free
+  caretakers; the API makes this a rule.
+- An administrator can't delete or block their own account (otherwise the last administrator could lock everybody out).
+- Booking now also checks that the service's **company is active** (before, only the service status was checked).
+- The average rating is calculated by the database when you ask, not kept in memory like the desktop app does.
+
 ### Still your task
 
 The plan says "vairuotojas ir klientas" comes from a template task. This project maps **klientas = pet owner** and
 **vairuotojas = caretaker**. Confirm this with your lecturer.
+
+---
+
+## 11. Login and roles
+
+**What:** every request (except login, register and health) must prove who is calling. The server then allows or
+refuses the action by the caller's **role**: ADMIN, COMPANY_MANAGER, CARETAKER or PET_OWNER.
+
+**Why:** without it, any client could call any endpoint and write any id in the URL.
+
+### How a request travels now
+
+```
+POST /api/auth/login  {username, password}
+   AuthService: find user, BCrypt check, blocked?  ->  TokenService.issue(userId)  ->  { token, role, ... }
+
+GET /api/reservations      Authorization: Bearer <token>
+   1. AuthInterceptor.preHandle       runs BEFORE the controller (like Express middleware)
+        TokenService.verify(token)    signature OK? not expired?  -> userId
+        AuthService.authenticate      loads the user from the DATABASE: exists? blocked? -> AuthUser(id, role, companyId)
+        bad at any step               -> 401 (blocked -> 403); the controller never runs
+   2. AuthUserResolver               puts that AuthUser into the controller parameter  "AuthUser actor"
+   3. controller                     passes actor to the service
+   4. service                        actor.requireAdmin() / role switch / "is this MY reservation?"  -> 403 or 404
+```
+
+### The pieces (all in `security/`, no new library)
+
+| Class | Job |
+| --- | --- |
+| `TokenService` | Makes `base64(userId:expiry).base64(signature)`. The signature is HMAC-SHA256 with a secret key, so a client can't change the user id. |
+| `AuthInterceptor` | The "middleware": reads the header, rejects bad requests. |
+| `AuthUserResolver` | Lets a controller method declare `AuthUser actor` and have it filled in. |
+| `WebConfig` | Says which URLs the interceptor guards (`/api/**`, except login, register, health). |
+| `AuthUser` | A small record: id, role, companyId. Has helpers like `requireAdmin()` and `managesCompany(id)`. |
+
+### Four ideas to understand
+
+1. **The role is not inside the token.** The token only says "user 7". The role comes from the database on every
+   request. Cost: one extra query per request. Gain: block a user, and their token stops working at once.
+2. **The rules live in the service, not in the controller.** Rules like "only the manager of THIS company" need data,
+   so they cannot be a simple annotation. Every service method starts with its check.
+3. **403 or 404?** 403 = "you are logged in but your role may not do this". 404 = "this thing is not yours", used for
+   somebody else's reservation or pet, so the answer does not reveal that it exists.
+4. **A role limits what you SEE, not only what you change.** The same `GET /api/reservations` gives an owner their own
+   reservations, a caretaker the assigned ones, a manager those of their company's services, and an admin all. The
+   service passes the limit into the SQL query as a parameter (`ownerId`, `caretakerId`, `companyId`).
+
+### Check it yourself
+
+1. Run `api-demo.http` from the top. Look at section 2: six logins save six tokens.
+2. Send `GET /api/users` with the owner's token → 403. With the admin's token → 200.
+3. Block a user (`PATCH /api/users/{id}/blocked?value=true`) and use that user's old token → 403 right away.
+4. In the console, find the `select ... from users where id=?` that runs before each request (that is `authenticate`).
+
+<details><summary>Why is the token not stored in the database?</summary>
+
+It does not need to be. The server can check the signature with its secret key, so it keeps no list of tokens. The
+cost: the server can't log one token out (no "logout"); a token lives until it expires. Blocking the user works,
+because the user is checked on every request.
+</details>
+
+<details><summary>Why does a manager's <code>PUT /api/companies/2</code> give 403, but an owner's <code>GET /api/reservations/2</code> of someone else's give 404?</summary>
+
+Company 2 is not secret: everybody can read it. The manager only lacks the right to change it, so 403 is honest. A
+reservation is private data: 404 does not confirm that reservation 2 exists.
+</details>
+
+<details><summary>What if two caretakers share one username?</summary>
+
+They cannot: `username` is `UNIQUE` in the database, and `UserRules.check` also checks it before saving, so the client
+gets a readable 400 and not a raw database error.
+</details>
+
+
+## 12. New in the last step: calendar, search, messages, report, comments
+
+Short map (the endpoint list is in `docs/README.md`, requests in `api-demo.http`):
+
+- **Calendar rules** live in `AvailabilityService`: a time is free when it is inside the working hours, not in a break,
+  not in a vacation, and fewer animals than the caretaker's maximum are booked. Booking, editing and assigning a
+  caretaker all call it, so the rules cannot be skipped.
+- **Privacy (requirement 3):** `CaretakerService.toResponse` decides which answer a caller gets. Contact data goes only to the
+  admin, the caretaker himself, and the manager of his company.
+- **Comment threads** have no depth limit. The tree is built in a loop, not by recursion, and a branch is deleted in
+  code (MySQL stops a cascade after 15 levels).
+- **Uploads:** the file type is checked by its first bytes (not by the name the client sends), and the size is limited.
+- **Limits:** no push messages (the app asks again every few seconds); photos are on the server disk, not in the database.

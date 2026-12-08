@@ -18,20 +18,28 @@ public class CompanyService {
 
     private static final Pattern COMPANY_CODE = Pattern.compile("\\d{9}");
 
+    /** A manager sees only his own company (requirement 3); an administrator sees all. */
     public List<Company> findAll() {
-        return Repositories.companies().findAll();
+        return limitToOwn(Repositories.companies().findAll());
     }
 
     public List<Company> search(String text, String city, Boolean active) {
-        return Repositories.companies().search(text, city, active);
+        return limitToOwn(Repositories.companies().search(text, city, active));
+    }
+
+    private static List<Company> limitToOwn(List<Company> companies) {
+        Integer own = CurrentUser.scopeCompanyId();
+        return own == null ? companies : companies.stream().filter(c -> c.getId() == own).toList();
     }
 
     public Company create(Company company) {
+        CurrentUser.requireAdmin();
         validate(company);
         return Repositories.companies().create(company);
     }
 
     public void update(Company company) {
+        CurrentUser.requireCompany(company);
         validate(company);
         Repositories.companies().update(company);
     }
@@ -41,6 +49,7 @@ public class CompanyService {
      * else delete its services, release its caretakers, delete the company.
      */
     public void delete(Company company) {
+        CurrentUser.requireAdmin();
         int managers = Repositories.users().countManagersOf(company.getId());
         if (managers > 0) {
             throw new BusinessRuleException("Įmonės „" + company.getName()
@@ -68,12 +77,14 @@ public class CompanyService {
 
     /** The caretaker joins this company (both sides are linked). */
     public void hireCaretaker(Company company, Caretaker caretaker) {
+        CurrentUser.requireCompany(company);
         company.hireCaretaker(caretaker);
         Repositories.users().update(caretaker);
     }
 
     /** The caretaker leaves the company but stays in Users, as an independent caretaker. */
     public void releaseCaretaker(Company company, Caretaker caretaker) {
+        CurrentUser.requireCompany(company);
         company.releaseCaretaker(caretaker);
         Repositories.users().update(caretaker);
     }

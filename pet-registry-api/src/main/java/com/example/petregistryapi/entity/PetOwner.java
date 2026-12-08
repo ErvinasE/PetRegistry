@@ -21,4 +21,7 @@ public class PetOwner extends User {
     public List<Pet> getPets() { return pets; }
 
     public void setAddress(String address) { this.address = address; }
+
+    @Override
+    public Role getRole() { return Role.PET_OWNER; }
 }

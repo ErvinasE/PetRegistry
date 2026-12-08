@@ -37,3 +37,5 @@ build/
 
 ### Mac OS ###
 .DS_Store
+# photos uploaded to the REST API
+pet-registry-api/uploads/

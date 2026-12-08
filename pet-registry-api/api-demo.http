@@ -1,347 +1,806 @@
-# Pet Registry API demo requests.
-# Before running: start MySQL in XAMPP, then start PetRegistryApiApplication.
+# Pet Registry API demo requests (IntelliJ IDEA HTTP client).
+# Before running: start MySQL in XAMPP (database from docs/schema.sql), then start PetRegistryApiApplication.
+# Run the requests FROM TOP TO BOTTOM: later requests use ids and tokens saved by earlier ones.
+#
+# How the login works:
+#   1. POST /api/auth/login  ->  the answer has a "token".
+#   2. Every other /api request sends it in a header:   Authorization: Bearer <token>
+#   3. The server finds the user and the ROLE from the token, and refuses what the role may not do (403).
+# Roles: ADMIN (administratorius), COMPANY_MANAGER (įmonės vadovas), CARETAKER (prižiūrėtojas), PET_OWNER (šeimininkas).
+# Demo accounts (docs/schema.sql): admin / admin123, and these with the password Slaptazodis1:
+#   rasa (manager of company 1), mantas (manager of company 2), tomas (caretaker 4, company 1),
+#   egle (caretaker 5, company 2), lukas (independent caretaker 6), anna (owner 7), jonas (owner 8), greta (owner 9)
 
 @host = http://localhost:8080
 
 
-### ============ 1. The service answers: HTML and JSON ============
+### ============ 1. Public: no token needed ============
 
-### R1.1 Start page (HTML)
+### Start page (HTML)
 GET {{host}}/
 
-### R1.2 Services table (HTML)
+### Services table (HTML)
 GET {{host}}/view/services
 
-### R1.3 Health check (JSON)
+### Health check (JSON)
 GET {{host}}/api/health
 
-
-### ============ 2. Parameters sent to the server ============
-
-### @PathVariable: the 7 is part of the path
-GET {{host}}/api/owners/7
-
-### @RequestParam: search=jon comes after the "?"
-GET {{host}}/api/owners?search=jon
-
-### @RequestBody: the JSON under the headers
-POST {{host}}/api/auth/login
-Content-Type: application/json
-
-{ "username": "anna", "password": "Slaptazodis1" }
-
-
-### ============ 3. Owners (klientai) ============
-
-### List all owners
+### Everything else needs a token. Without one -> 401
 GET {{host}}/api/owners
 
-### Search by text (@RequestParam)
-GET {{host}}/api/owners?search=jon
 
-### Only not blocked (@RequestParam)
-GET {{host}}/api/owners?blocked=false
+### ============ 2. Login: one token per role ============
 
-### Create an owner (@RequestBody) -> 201 + Location
-POST {{host}}/api/owners
-Content-Type: application/json
-
-{
-  "username": "demo_owner",
-  "password": "Slaptazodis1",
-  "email": "demo.owner@example.com",
-  "firstName": "Petras",
-  "lastName": "Demo",
-  "phone": "+37061234567",
-  "address": "Vilnius, Vilniaus g. 1"
-}
-
-> {% client.global.set("ownerId", response.body.id); %}
-
-### Get the new owner (@PathVariable)
-GET {{host}}/api/owners/{{ownerId}}
-
-### Change the phone. The blank password keeps the old one.
-PUT {{host}}/api/owners/{{ownerId}}
-Content-Type: application/json
-
-{
-  "username": "demo_owner",
-  "password": "",
-  "email": "demo.owner@example.com",
-  "firstName": "Petras",
-  "lastName": "Demo",
-  "phone": "+37069999999",
-  "address": "Vilnius, Vilniaus g. 1"
-}
-
-### Error: empty body -> 400 with "fields"
-POST {{host}}/api/owners
-Content-Type: application/json
-
-{}
-
-### Error: e-mail already used -> 400 fields.email
-POST {{host}}/api/owners
-Content-Type: application/json
-
-{
-  "username": "other_name",
-  "password": "Slaptazodis1",
-  "email": "anna@gmail.com",
-  "firstName": "Ona",
-  "lastName": "Onaite"
-}
-
-### Error: no such owner -> 404
-GET {{host}}/api/owners/9999
-
-### Error: id is not a number -> 400
-GET {{host}}/api/owners/abc
-
-### Error: owner with reservations -> 409
-DELETE {{host}}/api/owners/7
-
-### Give the demo owner a pet -> 201
-POST {{host}}/api/owners/{{ownerId}}/pets
-Content-Type: application/json
-
-{ "name": "Laikinas", "species": "CAT", "size": "SMALL", "weightKg": 3 }
-
-> {% client.global.set("ownedPetId", response.body.id); %}
-
-### Delete the demo owner (no reservations) -> 204
-DELETE {{host}}/api/owners/{{ownerId}}
-
-### The owner's pet is gone too -> 404
-GET {{host}}/api/pets/{{ownedPetId}}
-
-
-### ============ 4. Caretakers (vairuotojai) ============
-
-### List all
-GET {{host}}/api/caretakers
-
-### Search + company filter (@RequestParam)
-GET {{host}}/api/caretakers?search=tom&companyId=1
-
-### Create a caretaker in company 1 -> 201
-POST {{host}}/api/caretakers
-Content-Type: application/json
-
-{
-  "username": "demo_caretaker",
-  "password": "Slaptazodis1",
-  "email": "demo.caretaker@example.com",
-  "firstName": "Ieva",
-  "lastName": "Demo",
-  "phone": "+37061234567",
-  "bio": "Demo caretaker",
-  "experienceYears": 3,
-  "companyId": 1
-}
-
-> {% client.global.set("caretakerId", response.body.id); %}
-
-### Get it (@PathVariable)
-GET {{host}}/api/caretakers/{{caretakerId}}
-
-### Edit it. PUT replaces everything: leaving out companyId would make the caretaker independent.
-PUT {{host}}/api/caretakers/{{caretakerId}}
-Content-Type: application/json
-
-{
-  "username": "demo_caretaker",
-  "password": "",
-  "email": "demo.caretaker@example.com",
-  "firstName": "Ieva",
-  "lastName": "Demo",
-  "phone": "+37069999999",
-  "bio": "Demo caretaker",
-  "experienceYears": 4,
-  "companyId": 1
-}
-
-### Error: unknown company -> 400 fields.companyId
-POST {{host}}/api/caretakers
-Content-Type: application/json
-
-{
-  "username": "other_caretaker",
-  "password": "Slaptazodis1",
-  "email": "other.caretaker@example.com",
-  "firstName": "Ona",
-  "lastName": "Onaite",
-  "companyId": 99
-}
-
-### Error: caretaker with reservations -> 409
-DELETE {{host}}/api/caretakers/4
-
-### Delete the demo caretaker -> 204
-DELETE {{host}}/api/caretakers/{{caretakerId}}
-
-
-### ============ 5. Pets (nested under an owner) ============
-
-### An owner's pets (@PathVariable)
-GET {{host}}/api/owners/7/pets
-
-### Filtered by species (@PathVariable + @RequestParam)
-GET {{host}}/api/owners/7/pets?species=CAT
-
-### Add a pet -> 201
-POST {{host}}/api/owners/7/pets
-Content-Type: application/json
-
-{
-  "name": "Tuzikas",
-  "species": "DOG",
-  "size": "SMALL",
-  "birthDate": "2024-05-01",
-  "weightKg": 7.5,
-  "notes": "Demo pet"
-}
-
-> {% client.global.set("petId", response.body.id); %}
-
-### Get the new pet
-GET {{host}}/api/pets/{{petId}}
-
-### Edit it
-PUT {{host}}/api/pets/{{petId}}
-Content-Type: application/json
-
-{
-  "name": "Tuzikas",
-  "species": "DOG",
-  "size": "MEDIUM",
-  "birthDate": "2024-05-01",
-  "weightKg": 12
-}
-
-### Delete it -> 204
-DELETE {{host}}/api/pets/{{petId}}
-
-### Error: unknown species -> 400
-GET {{host}}/api/owners/7/pets?species=DOGG
-
-### Error: pet with reservations -> 409
-DELETE {{host}}/api/pets/1
-
-
-### ============ 6. Login ============
-
-### Pet owner logs in -> 200
+### Wrong password -> 401 (the same message for a wrong username)
 POST {{host}}/api/auth/login
 Content-Type: application/json
 
-{ "username": "anna", "password": "Slaptazodis1" }
+{ "username": "anna", "password": "wrong" }
 
-### Error: wrong password -> 401
-POST {{host}}/api/auth/login
-Content-Type: application/json
-
-{ "username": "anna", "password": "wrong-password" }
-
-### Error: administrators use the desktop app -> 403
+### Administrator
 POST {{host}}/api/auth/login
 Content-Type: application/json
 
 { "username": "admin", "password": "admin123" }
 
+> {% client.global.set("admin", response.body.token); %}
 
-### ============ 7. Services ============
+### Company manager (company 1)
+POST {{host}}/api/auth/login
+Content-Type: application/json
 
-### All bookable services
-GET {{host}}/api/services
+{ "username": "rasa", "password": "Slaptazodis1" }
 
-### Filtered (@RequestParam)
-GET {{host}}/api/services?type=GROOMING&maxPrice=40
+> {% client.global.set("manager", response.body.token); %}
 
-### Filtered by pet and city
-GET {{host}}/api/services?species=DOG&size=LARGE&city=Vilnius
+### Company manager of the other company (company 2)
+POST {{host}}/api/auth/login
+Content-Type: application/json
 
-### One service (@PathVariable)
-GET {{host}}/api/services/2
+{ "username": "mantas", "password": "Slaptazodis1" }
 
-### Who can do it
-GET {{host}}/api/services/2/caretakers
+> {% client.global.set("manager2", response.body.token); %}
 
+### Caretaker (works for company 1)
+POST {{host}}/api/auth/login
+Content-Type: application/json
 
-### ============ 8. Reservations: owner (klientas) ============
+{ "username": "tomas", "password": "Slaptazodis1" }
 
-### Anna's reservations
-GET {{host}}/api/owners/7/reservations
+> {% client.global.set("caretaker", response.body.token); %}
 
-### Only the pending ones (@RequestParam)
-GET {{host}}/api/owners/7/reservations?status=PENDING
+### Pet owner
+POST {{host}}/api/auth/login
+Content-Type: application/json
 
-### Book dog walking for Reksas -> 201. "start" must be in the future.
-POST {{host}}/api/owners/7/reservations
+{ "username": "anna", "password": "Slaptazodis1" }
+
+> {% client.global.set("owner", response.body.token); %}
+
+### Another pet owner
+POST {{host}}/api/auth/login
+Content-Type: application/json
+
+{ "username": "jonas", "password": "Slaptazodis1" }
+
+> {% client.global.set("owner2", response.body.token); %}
+
+### Who am I? (the profile that belongs to the token)
+GET {{host}}/api/auth/me
+Authorization: Bearer {{owner}}
+
+### Register a new pet-owner account (public) -> 201
+POST {{host}}/api/auth/register
 Content-Type: application/json
 
 {
-  "petId": 1,
-  "serviceId": 1,
-  "caretakerId": 4,
-  "start": "2027-03-15T10:00:00"
+  "username": "demo_owner",
+  "password": "Slaptazodis1",
+  "email": "demo.owner@example.com",
+  "firstName": "Petras",
+  "lastName": "Demo",
+  "phone": "+37061234567",
+  "address": "Vilnius, Vilniaus g. 1"
 }
+
+> {% client.global.set("demoOwnerId", response.body.id); %}
+
+
+### ============ 3. Users (administrator): all four roles, search, block ============
+
+### All users
+GET {{host}}/api/users
+Authorization: Bearer {{admin}}
+
+### Filters: text (name, e-mail, phone, username, company name), role, blocked
+GET {{host}}/api/users?search=Letenėlė&role=CARETAKER&blocked=false
+Authorization: Bearer {{admin}}
+
+### An owner may NOT list users -> 403
+GET {{host}}/api/users
+Authorization: Bearer {{owner}}
+
+### Create a caretaker (role + the fields of that role) -> 201
+POST {{host}}/api/users
+Authorization: Bearer {{admin}}
+Content-Type: application/json
+
+{
+  "role": "CARETAKER",
+  "username": "demo_caretaker",
+  "password": "Slaptazodis1",
+  "email": "demo.caretaker@example.com",
+  "firstName": "Jurgis",
+  "lastName": "Demo",
+  "phone": "+37061111112",
+  "bio": "Demo prižiūrėtojas",
+  "experienceYears": 2
+}
+
+> {% client.global.set("demoCaretakerId", response.body.id); %}
+
+### Create a company manager (the company is required) -> 201
+POST {{host}}/api/users
+Authorization: Bearer {{admin}}
+Content-Type: application/json
+
+{
+  "role": "COMPANY_MANAGER",
+  "username": "demo_manager",
+  "password": "Slaptazodis1",
+  "email": "demo.manager@example.com",
+  "firstName": "Vilma",
+  "lastName": "Demo",
+  "companyId": 1
+}
+
+> {% client.global.set("demoManagerId", response.body.id); %}
+
+### A manager without a company -> 400 (fields.companyId)
+POST {{host}}/api/users
+Authorization: Bearer {{admin}}
+Content-Type: application/json
+
+{ "role": "COMPANY_MANAGER", "username": "bad_manager", "password": "Slaptazodis1",
+  "email": "bad@example.com", "firstName": "A", "lastName": "B" }
+
+### Change a user. A blank password keeps the old one. The role can't change.
+PUT {{host}}/api/users/{{demoCaretakerId}}
+Authorization: Bearer {{admin}}
+Content-Type: application/json
+
+{
+  "username": "demo_caretaker",
+  "email": "demo.caretaker@example.com",
+  "firstName": "Jurgis",
+  "lastName": "Demo",
+  "phone": "+37061111113",
+  "bio": "Demo prižiūrėtojas",
+  "experienceYears": 3
+}
+
+### Block the demo owner. A blocked user can't log in and his old token stops working at once.
+PATCH {{host}}/api/users/{{demoOwnerId}}/blocked?value=true
+Authorization: Bearer {{admin}}
+
+### Blocked -> 403
+POST {{host}}/api/auth/login
+Content-Type: application/json
+
+{ "username": "demo_owner", "password": "Slaptazodis1" }
+
+### Unblock
+PATCH {{host}}/api/users/{{demoOwnerId}}/blocked?value=false
+Authorization: Bearer {{admin}}
+
+### An administrator can't block himself -> 409
+PATCH {{host}}/api/users/1/blocked?value=true
+Authorization: Bearer {{admin}}
+
+### Delete rule: an owner with reservations can't be deleted -> 409
+DELETE {{host}}/api/users/7
+Authorization: Bearer {{admin}}
+
+### Delete the demo owner -> 204
+DELETE {{host}}/api/users/{{demoOwnerId}}
+Authorization: Bearer {{admin}}
+
+### The old URLs still work: owners (admin or the owner himself) and caretakers (everybody can read)
+GET {{host}}/api/owners?search=jon
+Authorization: Bearer {{admin}}
+
+###
+GET {{host}}/api/owners/7
+Authorization: Bearer {{owner}}
+
+### Another owner's data -> 403
+GET {{host}}/api/owners/8
+Authorization: Bearer {{owner}}
+
+### Owners can read caretakers (to choose one). averageRating = the average of the active reviews.
+GET {{host}}/api/caretakers?companyId=1
+Authorization: Bearer {{owner}}
+
+### A caretaker changes his own profile. The company can't be changed this way (companyId is ignored).
+PUT {{host}}/api/caretakers/4
+Authorization: Bearer {{caretaker}}
+Content-Type: application/json
+
+{
+  "username": "tomas",
+  "email": "tomas@letenele.lt",
+  "firstName": "Tomas",
+  "lastName": "Petraitis",
+  "phone": "+37063333333",
+  "bio": "Myliu šunis, vedžioju kasdien.",
+  "experienceYears": 5
+}
+
+
+### ============ 4. Companies ============
+
+### Everybody who is logged in can read. Filters: search (name, code, address), city, active
+GET {{host}}/api/companies?city=vilni&active=true
+Authorization: Bearer {{owner}}
+
+### One company (with the number of services and caretakers, and the average rating)
+GET {{host}}/api/companies/1
+Authorization: Bearer {{owner}}
+
+### Create a company (administrator) -> 201. The code is 9 digits and unique.
+POST {{host}}/api/companies
+Authorization: Bearer {{admin}}
+Content-Type: application/json
+
+{ "name": "Demo įmonė", "companyCode": "555555555", "city": "Klaipėda", "address": "Jūros g. 5" }
+
+> {% client.global.set("demoCompanyId", response.body.id); %}
+
+### A manager can't create a company -> 403
+POST {{host}}/api/companies
+Authorization: Bearer {{manager}}
+Content-Type: application/json
+
+{ "name": "Hack", "companyCode": "444444444", "city": "Vilnius" }
+
+### The manager changes HIS company -> 200
+PUT {{host}}/api/companies/1
+Authorization: Bearer {{manager}}
+Content-Type: application/json
+
+{ "name": "Letenėlė", "companyCode": "123456789", "city": "Vilnius", "address": "Gedimino pr. 1", "active": true }
+
+### ... but not another company -> 403
+PUT {{host}}/api/companies/1
+Authorization: Bearer {{manager2}}
+Content-Type: application/json
+
+{ "name": "Hack", "companyCode": "123456789", "city": "Vilnius" }
+
+### Hire a caretaker. Only a caretaker with no company can be hired (lukas, id 6).
+PUT {{host}}/api/companies/1/caretakers/6
+Authorization: Bearer {{manager}}
+
+### Another company can't take him now -> 409
+PUT {{host}}/api/companies/2/caretakers/6
+Authorization: Bearer {{manager2}}
+
+### Release him (he stays in Users, as an independent caretaker)
+DELETE {{host}}/api/companies/1/caretakers/6
+Authorization: Bearer {{manager}}
+
+### Delete rule: a company with managers or booked services can't be deleted -> 409
+DELETE {{host}}/api/companies/1
+Authorization: Bearer {{admin}}
+
+
+### ============ 5. Services ============
+
+### An owner (and a caretaker) sees only the services that can be booked now
+GET {{host}}/api/services?species=DOG&size=LARGE&maxPrice=40
+Authorization: Bearer {{owner}}
+
+### The administrator and managers see all, with every filter of the desktop Services tab:
+### type, companyId, minPrice, maxPrice, title, minDuration, maxDuration, location, status
+GET {{host}}/api/services?minPrice=20&minDuration=30&maxDuration=120&location=PROVIDER_PREMISES&status=ACTIVE
+Authorization: Bearer {{manager}}
+
+### One service, and who can do it
+GET {{host}}/api/services/2
+Authorization: Bearer {{owner}}
+
+###
+GET {{host}}/api/services/2/caretakers
+Authorization: Bearer {{owner}}
+
+### A manager creates a service for his own company -> 201 (status ACTIVE)
+POST {{host}}/api/services
+Authorization: Bearer {{manager}}
+Content-Type: application/json
+
+{
+  "title": "Demo masažas",
+  "description": "Šuns masažas",
+  "type": "GROOMING",
+  "price": 22.50,
+  "durationMinutes": 45,
+  "location": "PROVIDER_PREMISES",
+  "allowedSpecies": ["DOG", "CAT"],
+  "allowedSizes": ["SMALL", "MEDIUM"]
+}
+
+> {% client.global.set("demoServiceId", response.body.id); %}
+
+### The duration must be 15–1440 and a multiple of 15 -> 400
+POST {{host}}/api/services
+Authorization: Bearer {{manager}}
+Content-Type: application/json
+
+{ "title": "Bad", "type": "GROOMING", "price": 10, "durationMinutes": 20, "location": "OUTDOORS",
+  "allowedSpecies": ["DOG"], "allowedSizes": ["SMALL"] }
+
+### An owner can't create services -> 403
+POST {{host}}/api/services
+Authorization: Bearer {{owner}}
+Content-Type: application/json
+
+{ "title": "Hack", "type": "GROOMING", "price": 10, "durationMinutes": 30, "location": "OUTDOORS",
+  "allowedSpecies": ["DOG"], "allowedSizes": ["SMALL"] }
+
+### Change it (only the manager of its company, or an administrator)
+PUT {{host}}/api/services/{{demoServiceId}}
+Authorization: Bearer {{manager}}
+Content-Type: application/json
+
+{
+  "title": "Demo masažas",
+  "description": "Šuns masažas",
+  "type": "GROOMING",
+  "price": 25,
+  "durationMinutes": 60,
+  "location": "PROVIDER_PREMISES",
+  "allowedSpecies": ["DOG"],
+  "allowedSizes": ["SMALL", "MEDIUM", "LARGE"]
+}
+
+### The other company's manager can't -> 403
+PUT {{host}}/api/services/{{demoServiceId}}
+Authorization: Bearer {{manager2}}
+Content-Type: application/json
+
+{ "title": "Hack", "type": "GROOMING", "price": 1, "durationMinutes": 30, "location": "OUTDOORS",
+  "allowedSpecies": ["DOG"], "allowedSizes": ["SMALL"] }
+
+### "Temporarily not provided" -> status TEMPORARILY_UNAVAILABLE (it disappears from the owners' list)
+PATCH {{host}}/api/services/{{demoServiceId}}/availability?temporarilyUnavailable=true
+Authorization: Bearer {{manager}}
+
+### An owner no longer finds it -> 404
+GET {{host}}/api/services/{{demoServiceId}}
+Authorization: Bearer {{owner}}
+
+### Provided again
+PATCH {{host}}/api/services/{{demoServiceId}}/availability?temporarilyUnavailable=false
+Authorization: Bearer {{manager}}
+
+### Delete an unused service -> 204. (A service WITH reservations is only deactivated: 200 + status INACTIVE.)
+DELETE {{host}}/api/services/{{demoServiceId}}
+Authorization: Bearer {{manager}}
+
+
+### ============ 6. Pets ============
+
+### An owner sees only his own pets. Filters: name, species, ownerId, size, bornFrom, bornTo, minWeight, maxWeight
+GET {{host}}/api/pets?species=DOG&minWeight=10
+Authorization: Bearer {{owner}}
+
+### The administrator sees all pets
+GET {{host}}/api/pets?size=SMALL&bornFrom=2021-01-01
+Authorization: Bearer {{admin}}
+
+### A caretaker (and a manager) sees only the pets of HIS reservations
+GET {{host}}/api/pets
+Authorization: Bearer {{caretaker}}
+
+### An owner adds a pet to himself -> 201 (the owner comes from the token)
+POST {{host}}/api/pets
+Authorization: Bearer {{owner}}
+Content-Type: application/json
+
+{ "name": "Demo katinas", "species": "CAT", "size": "SMALL", "birthDate": "2022-05-05", "weightKg": 3.5, "notes": "Demo" }
+
+> {% client.global.set("demoPetId", response.body.id); %}
+
+### For another owner -> 403
+POST {{host}}/api/pets
+Authorization: Bearer {{owner}}
+Content-Type: application/json
+
+{ "ownerId": 8, "name": "Hack", "species": "CAT", "size": "SMALL", "weightKg": 3 }
+
+### The administrator chooses the owner
+POST {{host}}/api/pets
+Authorization: Bearer {{admin}}
+Content-Type: application/json
+
+{ "ownerId": 9, "name": "Demo žiurkėnas", "species": "RODENT", "size": "SMALL", "weightKg": 0.2 }
+
+> {% client.global.set("demoPet2Id", response.body.id); %}
+
+### Somebody else's pet looks like a missing one -> 404
+GET {{host}}/api/pets/{{demoPetId}}
+Authorization: Bearer {{owner2}}
+
+### Change a pet
+PUT {{host}}/api/pets/{{demoPetId}}
+Authorization: Bearer {{owner}}
+Content-Type: application/json
+
+{ "name": "Demo katinas", "species": "CAT", "size": "MEDIUM", "birthDate": "2022-05-05", "weightKg": 5.0, "notes": "Paaugo" }
+
+### The validation errors come back together -> 400
+POST {{host}}/api/pets
+Authorization: Bearer {{owner}}
+Content-Type: application/json
+
+{ "name": "", "weightKg": 500, "birthDate": "2999-01-01" }
+
+### Delete -> 204 (a pet with reservations: 409)
+DELETE {{host}}/api/pets/{{demoPetId}}
+Authorization: Bearer {{owner}}
+
+###
+DELETE {{host}}/api/pets/{{demoPet2Id}}
+Authorization: Bearer {{admin}}
+
+### The old nested URLs still work (the owner in the URL must be you, or you are the administrator)
+GET {{host}}/api/owners/7/pets?species=DOG
+Authorization: Bearer {{owner}}
+
+
+### ============ 7. Reservations ============
+
+### Each role sees its own: the owner his, the caretaker the assigned ones, the manager those of his company
+### Filters: status, ownerId (admin), from, to, search (pet, service, caretaker name), minPrice, maxPrice
+GET {{host}}/api/reservations?status=PENDING
+Authorization: Bearer {{owner}}
+
+###
+GET {{host}}/api/reservations?from=2026-01-01&to=2030-12-31&minPrice=10&search=Tomas
+Authorization: Bearer {{manager}}
+
+###
+GET {{host}}/api/reservations
+Authorization: Bearer {{admin}}
+
+### The owner books. Price, end and status are set by the server -> 201, PENDING
+POST {{host}}/api/reservations
+Authorization: Bearer {{owner}}
+Content-Type: application/json
+
+{ "petId": 1, "serviceId": 1, "caretakerId": 4, "start": "2027-03-15T10:00:00" }
 
 > {% client.global.set("reservationId", response.body.id); %}
 
-### Get it
+### A pet of another owner -> 400
+POST {{host}}/api/reservations
+Authorization: Bearer {{owner}}
+Content-Type: application/json
+
+{ "petId": 3, "serviceId": 1, "start": "2027-03-16T10:00:00" }
+
+### A caretaker of another company -> 400
+POST {{host}}/api/reservations
+Authorization: Bearer {{owner}}
+Content-Type: application/json
+
+{ "petId": 1, "serviceId": 1, "caretakerId": 5, "start": "2027-03-16T10:00:00" }
+
+### A caretaker can't book -> 403
+POST {{host}}/api/reservations
+Authorization: Bearer {{caretaker}}
+Content-Type: application/json
+
+{ "petId": 1, "serviceId": 1, "start": "2027-03-16T10:00:00" }
+
+### The administrator books for an owner (ownerId in the body)
+POST {{host}}/api/reservations
+Authorization: Bearer {{admin}}
+Content-Type: application/json
+
+{ "ownerId": 8, "petId": 3, "serviceId": 2, "start": "2027-03-20T10:00:00" }
+
+> {% client.global.set("adminReservationId", response.body.id); %}
+
+### Change the start (while PENDING). The service and the owner can't change. The end follows, the price stays.
+PUT {{host}}/api/reservations/{{reservationId}}
+Authorization: Bearer {{owner}}
+Content-Type: application/json
+
+{ "petId": 1, "serviceId": 1, "caretakerId": 4, "start": "2027-03-17T11:00:00" }
+
+### Somebody else's reservation -> 404
 GET {{host}}/api/reservations/{{reservationId}}
+Authorization: Bearer {{owner2}}
 
-### Book a second one, to cancel it -> 201
-POST {{host}}/api/owners/7/reservations
-Content-Type: application/json
+### The manager of the service's company chooses the caretaker (no caretakerId = no caretaker)
+PATCH {{host}}/api/reservations/{{adminReservationId}}/caretaker?caretakerId=4
+Authorization: Bearer {{manager}}
 
-{
-  "petId": 1,
-  "serviceId": 2,
-  "start": "2027-03-16T10:00:00"
-}
+### The status. Owner: only CANCELLED. Caretaker and manager: everything except CANCELLED. Administrator: any step.
+### An owner can't confirm -> 409
+PATCH {{host}}/api/reservations/{{reservationId}}/status?to=CONFIRMED
+Authorization: Bearer {{owner}}
 
-> {% client.global.set("cancelId", response.body.id); %}
+### The caretaker confirms
+PATCH {{host}}/api/reservations/{{reservationId}}/status?to=CONFIRMED
+Authorization: Bearer {{caretaker}}
 
-### Cancel it -> 200
-PATCH {{host}}/api/owners/7/reservations/{{cancelId}}/cancel
+### The caretaker can't cancel -> 409
+PATCH {{host}}/api/reservations/{{reservationId}}/status?to=CANCELLED
+Authorization: Bearer {{caretaker}}
 
-### Error: another owner's reservation -> 404
-PATCH {{host}}/api/owners/8/reservations/{{reservationId}}/cancel
+### A step that is not in the table (CONFIRMED -> COMPLETED) -> 409
+PATCH {{host}}/api/reservations/{{reservationId}}/status?to=COMPLETED
+Authorization: Bearer {{caretaker}}
 
-### Error: wrong pet, wrong caretaker, past start -> 400
-POST {{host}}/api/owners/7/reservations
-Content-Type: application/json
+### The manager starts, the caretaker completes
+PATCH {{host}}/api/reservations/{{reservationId}}/status?to=IN_PROGRESS
+Authorization: Bearer {{manager}}
 
-{
-  "petId": 3,
-  "serviceId": 1,
-  "caretakerId": 5,
-  "start": "2020-01-01T10:00:00"
-}
+###
+PATCH {{host}}/api/reservations/{{reservationId}}/status?to=COMPLETED
+Authorization: Bearer {{caretaker}}
 
+### The owner cancels his other reservation
+PATCH {{host}}/api/reservations/{{adminReservationId}}/status?to=CANCELLED
+Authorization: Bearer {{owner2}}
 
-### ============ 9. Reservations: caretaker (vairuotojas) ============
-
-### Tomas's reservations
-GET {{host}}/api/caretakers/4/reservations
-
-### Filtered by status and dates (@RequestParam)
-GET {{host}}/api/caretakers/4/reservations?status=PENDING&from=2027-03-01&to=2027-03-31
-
-### Error: PENDING -> COMPLETED is not allowed -> 409
-PATCH {{host}}/api/caretakers/4/reservations/{{reservationId}}/status?to=COMPLETED
-
-### PENDING -> CONFIRMED
-PATCH {{host}}/api/caretakers/4/reservations/{{reservationId}}/status?to=CONFIRMED
-
-### CONFIRMED -> IN_PROGRESS
-PATCH {{host}}/api/caretakers/4/reservations/{{reservationId}}/status?to=IN_PROGRESS
-
-### IN_PROGRESS -> COMPLETED
-PATCH {{host}}/api/caretakers/4/reservations/{{reservationId}}/status?to=COMPLETED
-
-### The owner sees the result
+### The old URLs still work
 GET {{host}}/api/owners/7/reservations?status=COMPLETED
+Authorization: Bearer {{owner}}
+
+###
+GET {{host}}/api/caretakers/4/reservations?status=COMPLETED&from=2027-03-01&to=2027-03-31
+Authorization: Bearer {{caretaker}}
+
+
+### ============ 8. Reviews (only for a COMPLETED reservation) ============
+
+### Who can the owner review? The caretaker and the company
+GET {{host}}/api/reservations/{{reservationId}}/review-targets
+Authorization: Bearer {{owner}}
+
+### The owner reviews the caretaker -> 201
+POST {{host}}/api/reservations/{{reservationId}}/reviews
+Authorization: Bearer {{owner}}
+Content-Type: application/json
+
+{ "targetUserId": 4, "rating": 5, "comment": "Puiku!" }
+
+> {% client.global.set("reviewId", response.body.id); %}
+
+### The caretaker reviews the owner and must also rate the pet's behavior
+POST {{host}}/api/reservations/{{reservationId}}/reviews
+Authorization: Bearer {{caretaker}}
+Content-Type: application/json
+
+{ "targetUserId": 7, "rating": 4, "petBehaviorRating": 5, "comment": "Maloni šeimininkė" }
+
+### The same author twice -> 400
+POST {{host}}/api/reservations/{{reservationId}}/reviews
+Authorization: Bearer {{owner}}
+Content-Type: application/json
+
+{ "targetCompanyId": 1, "rating": 3 }
+
+### The reviews of the reservation, and of a person. The average rating is in /api/caretakers/4
+GET {{host}}/api/reservations/{{reservationId}}/reviews
+Authorization: Bearer {{owner}}
+
+###
+GET {{host}}/api/reviews?targetUserId=4
+Authorization: Bearer {{owner2}}
+
+###
+GET {{host}}/api/caretakers/4
+Authorization: Bearer {{owner2}}
+
+### The author changes his review
+PUT {{host}}/api/reviews/{{reviewId}}
+Authorization: Bearer {{owner}}
+Content-Type: application/json
+
+{ "targetUserId": 4, "rating": 4, "comment": "Gerai" }
+
+### Another owner can't -> 403
+PUT {{host}}/api/reviews/{{reviewId}}
+Authorization: Bearer {{owner2}}
+Content-Type: application/json
+
+{ "targetUserId": 4, "rating": 1 }
+
+### The administrator hides a review (it no longer counts in the average)
+PATCH {{host}}/api/reviews/{{reviewId}}/deactivate
+Authorization: Bearer {{admin}}
+
+### Delete (the author or the administrator) -> 204
+DELETE {{host}}/api/reviews/{{reviewId}}
+Authorization: Bearer {{admin}}
+
+
+### ============ 9. Clean up the demo data ============
+
+### Delete a reservation (administrator only; its reviews go with it) -> 204
+DELETE {{host}}/api/reservations/{{reservationId}}
+Authorization: Bearer {{admin}}
+
+###
+DELETE {{host}}/api/reservations/{{adminReservationId}}
+Authorization: Bearer {{admin}}
+
+###
+DELETE {{host}}/api/users/{{demoCaretakerId}}
+Authorization: Bearer {{admin}}
+
+###
+DELETE {{host}}/api/users/{{demoManagerId}}
+Authorization: Bearer {{admin}}
+
+###
+DELETE {{host}}/api/companies/{{demoCompanyId}}
+Authorization: Bearer {{admin}}
+
+
+################################################################################
+# NEW FEATURES (calendar, search, messages, service report, comments)
+# Uses the demo data of docs/schema.sql: caretaker 4 (Tomas, company 1), reservation 2 and 4, services 1-5.
+# Run the login requests at the top of this file first (they set the tokens).
+################################################################################
+
+### Search: rating filter + sorting (best rated first)
+GET {{host}}/api/services?minRating=4&sort=rating&dir=desc
+Authorization: Bearer {{owner}}
+
+### Search: only services with a free time on a date, cheapest first
+GET {{host}}/api/services?date=2027-03-15&time=10:00&sort=price
+Authorization: Bearer {{owner}}
+
+### Search: by distance from a point (Vilnius centre), nearest first
+GET {{host}}/api/services?lat=54.687&lng=25.279&maxDistanceKm=30&sort=distance
+Authorization: Bearer {{owner}}
+
+### Free start times of a service on a day
+GET {{host}}/api/services/1/availability?date=2027-03-15
+Authorization: Bearer {{owner}}
+
+### The calendar of a caretaker (manager of his company, the caretaker himself or admin)
+GET {{host}}/api/caretakers/4/calendar
+Authorization: Bearer {{manager}}
+
+### One day of the calendar: hours, breaks, time off and bookings
+GET {{host}}/api/caretakers/4/calendar/day?date=2027-03-15
+Authorization: Bearer {{manager}}
+
+### Replace the working hours (Monday-Friday 09:00-18:00)
+PUT {{host}}/api/caretakers/4/work-hours
+Authorization: Bearer {{manager}}
+Content-Type: application/json
+
+{ "items": [
+  { "dayOfWeek": 1, "startTime": "09:00", "endTime": "18:00" },
+  { "dayOfWeek": 2, "startTime": "09:00", "endTime": "18:00" },
+  { "dayOfWeek": 3, "startTime": "09:00", "endTime": "18:00" },
+  { "dayOfWeek": 4, "startTime": "09:00", "endTime": "18:00" },
+  { "dayOfWeek": 5, "startTime": "09:00", "endTime": "18:00" } ] }
+
+### Replace the breaks (dayOfWeek null = every day)
+PUT {{host}}/api/caretakers/4/breaks
+Authorization: Bearer {{manager}}
+Content-Type: application/json
+
+{ "items": [ { "dayOfWeek": null, "startTime": "13:00", "endTime": "14:00" } ] }
+
+### How many animals at the same time
+PATCH {{host}}/api/caretakers/4/capacity?value=2
+Authorization: Bearer {{manager}}
+
+### A vacation of a caretaker
+POST {{host}}/api/caretakers/4/time-off
+Authorization: Bearer {{manager}}
+Content-Type: application/json
+
+{ "from": "2027-07-01T00:00:00", "to": "2027-07-14T23:59:00", "kind": "VACATION", "note": "Atostogos" }
+
+### The whole company does not work
+POST {{host}}/api/companies/1/time-off
+Authorization: Bearer {{manager}}
+Content-Type: application/json
+
+{ "from": "2027-12-24T00:00:00", "to": "2027-12-26T23:59:00", "kind": "UNAVAILABLE", "note": "Šventės" }
+
+### Messages of a reservation (people of the reservation; an admin reads only)
+GET {{host}}/api/reservations/2/messages
+Authorization: Bearer {{owner}}
+
+###
+GET {{host}}/api/reservations/2/participants
+Authorization: Bearer {{owner}}
+
+###
+POST {{host}}/api/reservations/2/messages
+Authorization: Bearer {{owner}}
+Content-Type: application/json
+
+{ "body": "Ar galite atvykti 10 minučių anksčiau?", "recipientId": null }
+
+### Unread counts per reservation (the red dots), then mark one chat as read
+GET {{host}}/api/messages/unread
+Authorization: Bearer {{caretaker}}
+
+###
+PATCH {{host}}/api/reservations/2/messages/read
+Authorization: Bearer {{caretaker}}
+
+### Report of a visit (assigned caretaker, only while IN_PROGRESS or COMPLETED)
+GET {{host}}/api/reservations/3/report
+Authorization: Bearer {{owner}}
+
+###
+PUT {{host}}/api/reservations/3/report
+Authorization: Bearer {{caretaker}}
+Content-Type: application/json
+
+{ "actionsDescription": "Pavedžiojau parke, davžiau vandens", "fed": true, "walkDistanceKm": 3.2 }
+
+### Upload a photo (multipart, field "file", JPEG or PNG, max 5 MB). Pick a file in IntelliJ.
+POST {{host}}/api/reservations/3/photos
+Authorization: Bearer {{caretaker}}
+Content-Type: multipart/form-data; boundary=Boundary
+
+--Boundary
+Content-Disposition: form-data; name="file"; filename="photo.jpg"
+Content-Type: image/jpeg
+
+< ./photo.jpg
+--Boundary--
+
+###
+GET {{host}}/api/reservations/3/photos
+Authorization: Bearer {{owner}}
+
+### An incident
+POST {{host}}/api/reservations/3/incidents
+Authorization: Bearer {{caretaker}}
+Content-Type: application/json
+
+{ "description": "Šuo prasiskverbė pro tvorą, bet greitai sugrįžo" }
+
+### Public comments on a caretaker: a tree, or ?flat=true
+GET {{host}}/api/caretakers/5/comments
+Authorization: Bearer {{owner}}
+
+###
+POST {{host}}/api/caretakers/5/comments
+Authorization: Bearer {{owner}}
+Content-Type: application/json
+
+{ "body": "Ar dirbate savaitgaliais?", "parentId": null }
+
+### A reply to comment 1 (any depth)
+POST {{host}}/api/caretakers/5/comments
+Authorization: Bearer {{caretaker}}
+Content-Type: application/json
+
+{ "body": "Taip, šeštadieniais iki 14 val.", "parentId": 1 }
+
+### Edit your own comment
+PUT {{host}}/api/comments/1
+Authorization: Bearer {{owner}}
+Content-Type: application/json
+
+{ "body": "Ar dirbate savaitgaliais? (pataisyta)" }
+
+### Admin: hide a comment (replies stay), or delete the whole branch with ?hard=true
+DELETE {{host}}/api/comments/1
+Authorization: Bearer {{admin}}

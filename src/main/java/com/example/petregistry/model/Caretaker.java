@@ -1,14 +1,42 @@
 package com.example.petregistry.model;
 
+import jakarta.persistence.*;
+import org.hibernate.annotations.Fetch;
+import org.hibernate.annotations.FetchMode;
+import org.hibernate.annotations.Formula;
+
+@Entity
+@DiscriminatorValue("CARETAKER")
 public class Caretaker extends User implements Rateable {
     private String bio;
     private int experienceYears;
+
+    // The most animals at the same time (requirement 8). null = 1.
+    private Integer maxConcurrentAnimals;
+
+    @ManyToOne(fetch = FetchType.EAGER)
+    @JoinColumn(name = "company_id")
     private Company company;
+
+    @Formula("(select coalesce(avg(r.rating), 0) from reviews r where r.target_user_id = id and r.active = true)")
     private double averageRating;
 
     @Override
     public Role getRole() {
         return Role.CARETAKER;
+    }
+
+    /** How many animals at the same time (a missing value means 1). */
+    public int getMaxAnimals() {
+        return maxConcurrentAnimals == null ? 1 : maxConcurrentAnimals;
+    }
+
+    public Integer getMaxConcurrentAnimals() {
+        return maxConcurrentAnimals;
+    }
+
+    public void setMaxConcurrentAnimals(Integer maxConcurrentAnimals) {
+        this.maxConcurrentAnimals = maxConcurrentAnimals;
     }
 
     public boolean isIndependent() {

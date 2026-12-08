@@ -1,20 +1,45 @@
 package com.example.petregistry.model;
 
+import jakarta.persistence.*;
+import org.hibernate.annotations.Fetch;
+import org.hibernate.annotations.FetchMode;
+import org.hibernate.annotations.Formula;
+
 import java.math.BigDecimal;
 import java.util.Collections;
 import java.util.EnumSet;
 import java.util.Set;
 
+@Entity
+@Table(name = "services")
 public class Service extends BaseEntity {
     private String title;
     private String description;
+    @Enumerated(EnumType.STRING)
     private ServiceType type;
     private BigDecimal price;
     private int durationMinutes;
+    @Enumerated(EnumType.STRING)
     private ServiceLocation location;
+
+    @Enumerated(EnumType.STRING)
     private ServiceStatus status = ServiceStatus.ACTIVE;
-    private final Set<Species> allowedSpecies = EnumSet.noneOf(Species.class);
-    private final Set<PetSize> allowedSizes = EnumSet.noneOf(PetSize.class);
+
+    // One row per value in the tables service_species and service_sizes
+    @ElementCollection(fetch = FetchType.EAGER)
+    @CollectionTable(name = "service_species", joinColumns = @JoinColumn(name = "service_id"))
+    @Column(name = "species")
+    @Enumerated(EnumType.STRING)
+    private Set<Species> allowedSpecies = EnumSet.noneOf(Species.class);
+
+    @ElementCollection(fetch = FetchType.EAGER)
+    @CollectionTable(name = "service_sizes", joinColumns = @JoinColumn(name = "service_id"))
+    @Column(name = "size")
+    @Enumerated(EnumType.STRING)
+    private Set<PetSize> allowedSizes = EnumSet.noneOf(PetSize.class);
+
+    @ManyToOne(fetch = FetchType.EAGER)
+    @JoinColumn(name = "company_id")
     private Company company;
 
     /** Basic guard only. The 0-10 000 range rule lives in ServiceService.validate(). */
@@ -121,6 +146,26 @@ public class Service extends BaseEntity {
     }
 
     /** Package-private: call company.addService / removeService so both sides stay in sync. */
+    /**
+     * Copies everything from another Service object (same row, older copy) into this one.
+     * The repository uses it on the object that Hibernate loaded: the two sets are changed with the smallest
+     * possible edit (remove what is gone, add what is new), so only the rows that really changed are written.
+     */
+    public void copyStateFrom(Service other) {
+        title = other.title;
+        description = other.description;
+        type = other.type;
+        price = other.price;
+        durationMinutes = other.durationMinutes;
+        location = other.location;
+        status = other.status;
+        company = other.company;
+        allowedSpecies.removeIf(value -> !other.allowedSpecies.contains(value));
+        allowedSpecies.addAll(other.allowedSpecies);
+        allowedSizes.removeIf(value -> !other.allowedSizes.contains(value));
+        allowedSizes.addAll(other.allowedSizes);
+    }
+
     void setCompany(Company company) {
         this.company = company;
     }

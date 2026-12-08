@@ -51,6 +51,15 @@ public class CareService {
         return allowedSpecies.contains(pet.getSpecies()) && allowedSizes.contains(pet.getSize());
     }
 
+    public void setCompany(Company company) { this.company = company; }
+    public void setTitle(String title) { this.title = title; }
+    public void setDescription(String description) { this.description = description; }
+    public void setType(ServiceType type) { this.type = type; }
+    public void setPrice(BigDecimal price) { this.price = price; }
+    public void setDurationMinutes(int durationMinutes) { this.durationMinutes = durationMinutes; }
+    public void setLocation(ServiceLocation location) { this.location = location; }
+    public void setStatus(ServiceStatus status) { this.status = status; }
+
     public Integer getId() { return id; }
     public Company getCompany() { return company; }
     public String getTitle() { return title; }
