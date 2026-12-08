@@ -51,8 +51,21 @@ public class ReviewService {
     public List<ReviewResponse> search(AuthUser actor, Integer reservationId, Integer targetUserId,
                                        Integer targetCompanyId) {
         return reviewRepository.search(reservationId, targetUserId, targetCompanyId, !actor.isAdmin()).stream()
+                .filter(review -> mayRead(actor, review))
                 .map(ReviewResponse::from)
                 .toList();
+    }
+
+    // Requirement 3: a pet owner must not see other users' personal information.
+    // Reviews about providers (companies and caretakers) are public: that is what the ratings are for.
+    // A review ABOUT A PET OWNER is for the providers who decide whether to serve him, the administrator,
+    // the owner himself and the author; another pet owner does not see it.
+    private static boolean mayRead(AuthUser actor, Review review) {
+        User target = review.getTargetUser();
+        if (target == null || target.getRole() != Role.PET_OWNER || !actor.is(Role.PET_OWNER)) {
+            return true;
+        }
+        return target.getId() == actor.id() || review.getAuthor().getId() == actor.id();
     }
 
     // The reviews of one reservation: only for people who may see that reservation
@@ -63,7 +76,7 @@ public class ReviewService {
 
     public ReviewResponse get(AuthUser actor, int id) {
         Review review = find(id);
-        if (!review.isActive() && !actor.isAdmin()) {
+        if ((!review.isActive() && !actor.isAdmin()) || !mayRead(actor, review)) {
             throw notFound(id);
         }
         return ReviewResponse.from(review);
