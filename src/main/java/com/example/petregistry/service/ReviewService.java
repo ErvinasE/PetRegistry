@@ -37,13 +37,23 @@ public class ReviewService {
         return review;
     }
 
-    public void update(Review review) {
+    /**
+     * Saves the changed review (administrator only: it is moderation, a manager must not change the
+     * reviews about his own company). oldTarget: who it rated before the change; both averages are refreshed.
+     */
+    public void update(Review review, Rateable oldTarget) {
+        CurrentUser.requireAdmin();
         validate(review, review.getReservation());
         Repositories.reviews().update(review);
         refreshAverage(review.getTarget());
+        if (oldTarget != null && !oldTarget.equals(review.getTarget())) {
+            refreshAverage(oldTarget);
+        }
     }
 
+    /** Administrator only (moderation). */
     public void delete(Review review) {
+        CurrentUser.requireAdmin();
         Rateable target = review.getTarget();
         if (review.getReservation() != null) {
             review.getReservation().removeReview(review);
@@ -52,9 +62,13 @@ public class ReviewService {
         refreshAverage(target);
     }
 
-    /** Hides a review without deleting it. Inactive reviews don't count in the average. */
-    public void deactivate(Review review) {
-        review.setActive(false);
+    /**
+     * Switches a review off (or on again) without deleting it. Inactive reviews don't count in the average
+     * (requirement 12) and the REST API does not show them to users. Administrator only.
+     */
+    public void setActive(Review review, boolean active) {
+        CurrentUser.requireAdmin();
+        review.setActive(active);
         Repositories.reviews().update(review);
         refreshAverage(review.getTarget());
     }

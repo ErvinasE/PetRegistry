@@ -96,6 +96,27 @@ public class Review extends BaseEntity {
         this.targetCompany = target instanceof Company company ? company : null;
     }
 
+    /** A copy of the same row: the edit form changes the copy, so a failed check leaves this object as it was. */
+    public Review copy() {
+        Review copy = new Review();
+        copy.setId(getId());
+        copy.reservation = reservation;
+        copy.copyStateFrom(this);
+        return copy;
+    }
+
+    /** Takes the saved values from the copy (the reservation link stays). */
+    public void copyStateFrom(Review other) {
+        rating = other.rating;
+        comment = other.comment;
+        petBehaviorRating = other.petBehaviorRating;
+        createdAt = other.createdAt;
+        active = other.active;
+        author = other.author;
+        targetUser = other.targetUser;
+        targetCompany = other.targetCompany;
+    }
+
     @Override
     public String toString() {
         return author + ": " + rating + "/5";

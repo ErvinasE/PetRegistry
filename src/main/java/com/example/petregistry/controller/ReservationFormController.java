@@ -7,6 +7,8 @@ import com.example.petregistry.model.Reservation;
 import com.example.petregistry.model.ReservationStatus;
 import com.example.petregistry.model.Review;
 import com.example.petregistry.model.Service;
+import com.example.petregistry.service.BusinessRuleException;
+import com.example.petregistry.service.CurrentUser;
 import com.example.petregistry.service.PetService;
 import com.example.petregistry.service.ReservationService;
 import com.example.petregistry.service.ReviewService;
@@ -76,6 +78,8 @@ public class ReservationFormController {
     @FXML private ListView<Review> reviewsList;
     @FXML private Button addReviewButton;
     @FXML private Button removeReviewButton;
+    @FXML private Button editReviewButton;
+    @FXML private Button toggleReviewButton;
     @FXML private Label reviewsHint;
 
     /** Field name in ValidationException → the control(s) to mark red. "start" is two controls: date + time. */
@@ -194,6 +198,10 @@ public class ReservationFormController {
         show(reviewsSection, true);
         boolean completed = existing.getStatus() == ReservationStatus.COMPLETED;
         addReviewButton.setDisable(!completed);
+        boolean admin = CurrentUser.isAdmin();
+        editReviewButton.setDisable(!admin);
+        toggleReviewButton.setDisable(!admin);
+        removeReviewButton.setDisable(!admin);
         reviewsHint.setText(completed ? "" : "Atsiliepimus galima palikti tik įvykdytai rezervacijai.");
         reloadReviews();
     }
@@ -259,7 +267,40 @@ public class ReservationFormController {
         if (!Dialogs.confirm(stage(), "Pašalinti atsiliepimą", "Ar tikrai pašalinti šį atsiliepimą?")) {
             return;
         }
-        reviewService.delete(review);
+        try {
+            reviewService.delete(review);
+        } catch (BusinessRuleException e) {
+            Dialogs.error(stage(), "Negalima", e.getMessage());
+        }
+        reloadReviews();
+    }
+
+    /** Administrator: change the rating or the comment of the selected review. */
+    @FXML
+    private void onEditReview() {
+        Review review = reviewsList.getSelectionModel().getSelectedItem();
+        if (review == null) {
+            Dialogs.info(stage(), "Nepasirinkta", "Pirmiausia pasirinkite atsiliepimą sąraše.");
+            return;
+        }
+        if (ReviewFormController.open(stage(), reservation, review) != null) {
+            reloadReviews();
+        }
+    }
+
+    /** Administrator: an inappropriate review is switched off (it stays, but does not count in the average). */
+    @FXML
+    private void onToggleReview() {
+        Review review = reviewsList.getSelectionModel().getSelectedItem();
+        if (review == null) {
+            Dialogs.info(stage(), "Nepasirinkta", "Pirmiausia pasirinkite atsiliepimą sąraše.");
+            return;
+        }
+        try {
+            reviewService.setActive(review, !review.isActive());
+        } catch (BusinessRuleException e) {
+            Dialogs.error(stage(), "Negalima", e.getMessage());
+        }
         reloadReviews();
     }
 
@@ -276,7 +317,7 @@ public class ReservationFormController {
         if (review.getComment() != null) {
             text += " – " + review.getComment();
         }
-        return text;
+        return review.isActive() ? text : "[IŠJUNGTAS] " + text;
     }
 
     // ----------------------------------------------------------------- dependent lists and labels

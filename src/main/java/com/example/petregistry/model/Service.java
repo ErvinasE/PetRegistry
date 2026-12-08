@@ -169,7 +169,6 @@ public class Service extends BaseEntity {
         return company;
     }
 
-    /** Package-private: call company.addService / removeService so both sides stay in sync. */
     /**
      * Copies everything from another Service object (same row, older copy) into this one.
      * The repository uses it on the object that Hibernate loaded: the two sets are changed with the smallest
@@ -193,6 +192,7 @@ public class Service extends BaseEntity {
         caretakers.addAll(other.caretakers);
     }
 
+    /** Package-private: call company.addService / removeService so both sides stay in sync. */
     void setCompany(Company company) {
         this.company = company;
     }

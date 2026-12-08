@@ -6,6 +6,7 @@ import com.example.petregistry.model.Rateable;
 import com.example.petregistry.model.Reservation;
 import com.example.petregistry.model.Review;
 import com.example.petregistry.model.User;
+import com.example.petregistry.service.BusinessRuleException;
 import com.example.petregistry.service.ReviewService;
 import com.example.petregistry.service.ValidationException;
 import com.example.petregistry.util.Dialogs;
@@ -27,7 +28,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 
-/** Controller for review-form.fxml: a new review for one COMPLETED reservation. */
+/** Controller for review-form.fxml: a new review for one COMPLETED reservation, or (administrator) a change of one. */
 public class ReviewFormController {
 
     private static final List<Integer> SCORES = List.of(1, 2, 3, 4, 5);
@@ -43,10 +44,16 @@ public class ReviewFormController {
     private final Map<String, Control> fieldControls = new LinkedHashMap<>();
 
     private Reservation reservation;
+    private Review existing;   // the review being changed, or null for a new one
     private Review saved;
 
-    /** Opens the form and waits. Returns the saved review, or null if the user cancelled. */
+    /** Opens the form for a new review and waits. Returns the saved review, or null if the user cancelled. */
     public static Review open(Window parent, Reservation reservation) {
+        return open(parent, reservation, null);
+    }
+
+    /** The same, but changes an existing review (administrator). The author can't be changed. */
+    public static Review open(Window parent, Reservation reservation, Review existing) {
         FXMLLoader loader = new FXMLLoader(ReviewFormController.class.getResource(
                 "/com/example/petregistry/view/review-form.fxml"));
         Parent root;
@@ -56,12 +63,12 @@ public class ReviewFormController {
             throw new UncheckedIOException("Can't load review-form.fxml", e);
         }
         ReviewFormController form = loader.getController();
-        form.fill(reservation);
+        form.fill(reservation, existing);
 
         Stage stage = new Stage();
         stage.initOwner(parent);
         stage.initModality(Modality.WINDOW_MODAL);
-        stage.setTitle("Naujas atsiliepimas");
+        stage.setTitle(existing == null ? "Naujas atsiliepimas" : "Redaguoti atsiliepimą");
         stage.setScene(new Scene(root));
         stage.showAndWait();
         return form.saved;
@@ -95,11 +102,20 @@ public class ReviewFormController {
         fieldControls.put("petBehaviorRating", behaviorBox);
     }
 
-    private void fill(Reservation forReservation) {
+    private void fill(Reservation forReservation, Review review) {
         reservation = forReservation;
+        existing = review;
         authorBox.getItems().add(reservation.getOwner());
         if (reservation.getCaretaker() != null) {
             authorBox.getItems().add(reservation.getCaretaker());
+        }
+        if (review != null) {
+            authorBox.setValue(review.getAuthor());     // the listener fills the target list
+            authorBox.setDisable(true);
+            targetBox.setValue(review.getTarget());
+            ratingBox.setValue(review.getRating());
+            behaviorBox.setValue(review.getPetBehaviorRating());
+            commentArea.setText(review.getComment());
         }
     }
 
@@ -107,7 +123,8 @@ public class ReviewFormController {
     @FXML
     private void onSave() {
         fieldControls.values().forEach(control -> control.getStyleClass().removeAll("error"));
-        Review review = new Review();
+        // Edit mode works on a COPY: if the check fails, the review in the list stays as it was.
+        Review review = existing == null ? new Review() : existing.copy();
         review.setAuthor(authorBox.getValue());
         review.setTarget(targetBox.getValue());
         review.setRating(ratingBox.getValue() == null ? 0 : ratingBox.getValue()); // 0 → "must be 1–5"
@@ -115,7 +132,15 @@ public class ReviewFormController {
         String comment = commentArea.getText();
         review.setComment(comment == null || comment.isBlank() ? null : comment.trim());
         try {
-            reviewService.create(review, reservation);
+            if (existing == null) {
+                reviewService.create(review, reservation);
+            } else {
+                reviewService.update(review, existing.getTarget());
+                existing.copyStateFrom(review);   // the form behind shows the new values
+            }
+        } catch (BusinessRuleException e) {
+            Dialogs.error(stage(), "Negalima", e.getMessage());
+            return;
         } catch (ValidationException e) {
             for (String field : e.getErrors().keySet()) {
                 Control control = fieldControls.get(field);
